@@ -13,8 +13,8 @@ require_once __DIR__ . "/../Repositories/AuthRepository.php";
         return getSessaoUsuario($conexao, $refreshTokenHash);
     }
 
-    function registrarNovoUsuarioService(PDO $conexao, $nome, $email, $senhaHash, $cpf, $telefone){
-        return registrarNovoUsuario($conexao, $nome, $email, $senhaHash, $cpf, $telefone);
+    function registrarNovoUsuarioService(PDO $conexao, $nome, $email, $senhaHash, $telefone){
+        return registrarNovoUsuario($conexao, $nome, $email, $senhaHash, $telefone);
     }
 
     function gerarTokenUsuarioService(PDO $conexao, $idUsuario, $codigoHash, $expiraEm){

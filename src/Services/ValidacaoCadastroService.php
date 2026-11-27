@@ -1,6 +1,6 @@
 <?php
 
-// Regras dos dados pessoais opcionais (telefone e CPF). Funções puras, sem banco.
+// Regras do telefone (dado pessoal opcional). Funções puras, sem banco.
 
 /**
  * Telefone brasileiro com DDD, só dígitos (10 ou 11), como é guardado no banco.
@@ -39,37 +39,4 @@ function formatarTelefone(?string $digitos): ?string
     }
 
     return $digitos === "" ? null : $digitos;
-}
-
-/** Confere os dígitos verificadores do CPF (com ou sem máscara). */
-function cpfValido(string $cpf): bool
-{
-    $cpf = preg_replace("/\D+/", "", $cpf);
-
-    if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf)) {
-        return false;
-    }
-
-    for ($posicao = 9; $posicao <= 10; $posicao++) {
-        $soma = 0;
-        for ($i = 0; $i < $posicao; $i++) {
-            $soma += (int) $cpf[$i] * ($posicao + 1 - $i);
-        }
-
-        $digito = ($soma * 10) % 11 % 10;
-
-        if ((int) $cpf[$posicao] !== $digito) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-/** CPF com o meio visível, para exibir sem expor o documento inteiro: ***.456.789-** */
-function mascararCpf(?string $cpf): ?string
-{
-    $cpf = preg_replace("/\D+/", "", (string) $cpf);
-
-    return strlen($cpf) === 11 ? "***." . substr($cpf, 3, 3) . "." . substr($cpf, 6, 3) . "-**" : null;
 }

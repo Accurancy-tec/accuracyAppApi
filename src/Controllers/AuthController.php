@@ -97,7 +97,7 @@ function login()
 }
 
 // POST /auth/registrarNovoUsuario
-// Obrigatórios: nome, e-mail e senha. Telefone e CPF são opcionais e só são validados se enviados.
+// Obrigatórios: nome, e-mail e senha. O telefone é opcional e só é validado se enviado.
 function registrarUsuario()
 {
     global $conexao;
@@ -111,7 +111,6 @@ function registrarUsuario()
     $email = mb_strtolower(trim((string) ($dados['email_usuario'] ?? '')), "UTF-8");
     $senha = (string) ($dados['senha_usuario'] ?? '');
     $telefone = telefoneSomenteDigitos((string) ($dados['telefone_usuario'] ?? ''));
-    $cpf = preg_replace("/\D+/", "", (string) ($dados['cpf_usuario'] ?? ''));
 
     $erro = null;
 
@@ -125,8 +124,6 @@ function registrarUsuario()
         $erro = "A senha precisa ter pelo menos " . PERFIL_SENHA_MIN . " caracteres.";
     } elseif ($telefone === null) {
         $erro = "Telefone inválido. Use o DDD, por exemplo (11) 91234-5678, ou deixe em branco.";
-    } elseif ($cpf !== '' && !cpfValido($cpf)) {
-        $erro = "CPF inválido. Confira os números ou deixe o campo em branco.";
     }
 
     if ($erro !== null) {
@@ -142,16 +139,15 @@ function registrarUsuario()
             $nome,
             $email,
             $senhaHash,
-            $cpf === '' ? null : $cpf,
             $telefone === '' ? null : $telefone
         );
     } catch (PDOException $erro) {
-        // 23505 = já existe uma conta com este e-mail, telefone ou CPF
+        // 23505 = já existe uma conta com este e-mail ou telefone
         if ($erro->getCode() === '23505') {
             http_response_code(409);
             echo json_encode([
                 "status" => "erro",
-                "mensagem" => "Já existe uma conta com este e-mail, telefone ou CPF."
+                "mensagem" => "Já existe uma conta com este e-mail ou telefone."
             ]);
             exit;
         }
@@ -763,14 +759,12 @@ function perfilObter()
     perfilResponder(200, ["success" => true, "user" => perfilParaResposta($conexao, $usuario, $id)]);
 }
 
-/** Dados do perfil como o site e o app exibem: telefone formatado e CPF mascarado. */
+/** Dados do perfil como o site e o app exibem, com o telefone formatado. */
 function perfilParaResposta(PDO $conexao, array $usuario, $id): array
 {
     $usuario["email_verificado_usuario"] = perfilVerdadeiro($usuario["email_verificado_usuario"] ?? false);
     $usuario["google_vinculado"] = perfilGoogleVinculado($conexao, $id);
     $usuario["telefone_formatado"] = formatarTelefone($usuario["telefone_usuario"] ?? null);
-    $usuario["cpf_mascarado"] = mascararCpf($usuario["cpf_usuario"] ?? null);
-    unset($usuario["cpf_usuario"]);
 
     return $usuario;
 }

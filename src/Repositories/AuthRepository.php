@@ -38,16 +38,15 @@ function getSessaoUsuario(PDO $conexao, $refreshTokenHash)
     return $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
-function registrarNovoUsuario(PDO $conexao, $nome, $email, $senhaHash, $cpf, $telefone)
+function registrarNovoUsuario(PDO $conexao, $nome, $email, $senhaHash, $telefone)
 {
-    $sql = "INSERT INTO usuario (nome_usuario, email_usuario, senha_usuario, cpf_usuario, telefone_usuario, email_verificado_usuario) VALUES (:nome_usuario,:email_usuario, :senha_usuario, :cpf_usuario, :telefone_usuario, FALSE) RETURNING id_usuario";
+    $sql = "INSERT INTO usuario (nome_usuario, email_usuario, senha_usuario, telefone_usuario, email_verificado_usuario) VALUES (:nome_usuario,:email_usuario, :senha_usuario, :telefone_usuario, FALSE) RETURNING id_usuario";
 
     $stmt = $conexao->prepare($sql);
 
     $stmt->bindParam(':nome_usuario', $nome);
     $stmt->bindParam(':email_usuario', $email);
     $stmt->bindParam(':senha_usuario', $senhaHash);
-    $stmt->bindParam(':cpf_usuario', $cpf);
     $stmt->bindParam(':telefone_usuario', $telefone);
 
 
@@ -197,7 +196,7 @@ function verificarEmail(PDO $conexao, $idUsuario)
 function perfilBuscarUsuario(PDO $c, $id)
 {
     $st = $c->prepare("SELECT id_usuario, nome_usuario, email_usuario, foto_usuario,
-                              telefone_usuario, cpf_usuario, email_verificado_usuario
+                              telefone_usuario, email_verificado_usuario
                        FROM usuario WHERE id_usuario = :id LIMIT 1");
     $st->bindValue(":id", $id, PDO::PARAM_INT);
     $st->execute();
