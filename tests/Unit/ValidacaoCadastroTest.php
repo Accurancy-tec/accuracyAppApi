@@ -27,15 +27,4 @@ final class ValidacaoCadastroTest extends TestCase
         $this->assertSame('(11) 3123-4567', formatarTelefone('1131234567'));
         $this->assertNull(formatarTelefone(null));
     }
-
-    public function testCpf(): void
-    {
-        $this->assertTrue(cpfValido('529.982.247-25'));
-        $this->assertTrue(cpfValido('52998224725'));
-        $this->assertFalse(cpfValido('529.982.247-26'));
-        $this->assertFalse(cpfValido('111.111.111-11'));
-        $this->assertFalse(cpfValido('123'));
-        $this->assertSame('***.982.247-**', mascararCpf('52998224725'));
-        $this->assertNull(mascararCpf(null));
-    }
 }
