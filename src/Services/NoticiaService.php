@@ -2,7 +2,7 @@
 
 // Notícias do mercado para o dashboard.
 //
-// Fontes: notícias publicadas pela equipe (tabela noticia) + feeds RSS públicos de
+// Fontes: feeds RSS públicos de
 // portais de economia. Os feeds são lidos pelo servidor e guardados em cache, então
 // nenhuma chave ou serviço externo fica exposto no site ou no aplicativo.
 
@@ -172,7 +172,7 @@ function noticiasBaixarFeed(string $url): ?string
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
         CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_TIMEOUT => NOTICIAS_TIMEOUT_FEED,
-        CURLOPT_USERAGENT => "AccuracyNoticias/1.0 (+https://accuracyappapi.onrender.com)",
+        CURLOPT_USERAGENT => "AccuracyNoticias/1.0 (+https://tcc3edsmodetecgr2.websiteseguro.com/accuracyApi)",
         CURLOPT_HTTPHEADER => ["Accept: application/rss+xml, application/xml;q=0.9"],
     ]);
 
