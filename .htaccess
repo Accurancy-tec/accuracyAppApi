@@ -1,0 +1,36 @@
+# Accuracy API on shared Apache hosting, uploaded as a folder of the site (for example
+# https://domain/accuracyApi/). Every request goes to public/index.php, so no file of this folder
+# (code, dependencies, settings, .env) is ever served. It does not depend on the folder name.
+# Only directives that shared hosting usually allows in .htaccess (mod_rewrite, mod_setenvif):
+# a forbidden directive would turn every request into a 500 error.
+
+# Without mod_rewrite the API cannot route: refuse everything instead of exposing the files.
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</IfModule>
+
+# The Authorization header (Bearer token) must reach PHP even when it runs as CGI/FastCGI.
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Dotfiles (.env...), code, dependencies and settings answer 404.
+    RewriteRule (^|/)\. - [R=404,L]
+    RewriteRule ^(vendor|src|config|database|routes|tests|user)(/|$) - [R=404,L]
+
+    # URL path of this folder (for example /accuracyApi), taken from the request itself.
+    RewriteCond %{REQUEST_URI}::$0 ^(/.+)/(.*)::\2$
+    RewriteRule .* - [E=ACCURACY_API_BASE:%1]
+
+    # Everything else, existing files included, is a route of the API.
+    RewriteRule ^public/index\.php$ - [L]
+    RewriteRule ^ %{ENV:ACCURACY_API_BASE}/public/index.php [L]
+</IfModule>
