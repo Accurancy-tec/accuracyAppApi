@@ -1,13 +1,19 @@
 <?php
 require_once __DIR__ . '/../config/cors.php';
+require_once __DIR__ . '/../src/Services/ApiPathService.php';
 header('Content-Type: application/json; charset=UTF-8');
 
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 
-$partes = explode('/', trim($uri, '/'));
+// A rota sem a pasta da API: funciona na raiz (Docker, php -S) e dentro de uma pasta da
+// hospedagem, como /accuracyApi/auth/login.
+$partes = explode('/', apiRoutePath($_SERVER['REQUEST_URI'] ?? '/', apiBasePath($_SERVER['SCRIPT_NAME'] ?? '')));
 
 switch (true) {
+
+    case $partes[0] === 'saude':
+        require __DIR__ . '/../routes/saude.php';
+        break;
 
     case $partes[0] === 'auth':
         require __DIR__ . '/../routes/auth.php';
