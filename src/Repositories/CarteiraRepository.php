@@ -95,7 +95,7 @@ function buscarPosicoesAcoes(PDO $conexao, $idUsuario, $idCarteira)
 
         WHERE c.id_usuario = :id_usuario
           AND ii.id_carteira = :id_carteira
-          AND a.categoria_ativo = 'Ações'
+          AND a.categoria_ativo IN ('Ações', 'FIIs', 'Cripto', 'Renda Fixa') 
           AND ii.quantidade_item > 0
 
         ORDER BY c.id_carteira, a.simbolo_ativo
