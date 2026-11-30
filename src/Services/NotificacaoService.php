@@ -62,6 +62,20 @@ function notificarOperacao(PDO $conexao, int $idUsuario, string $tipoAporte, arr
     notificarUsuario($conexao, $idUsuario, $titulo, $mensagem, "Aporte");
 }
 
+/** Aviso de um aporte recorrente feito pela automação diária (várias parcelas quando havia atraso). */
+function notificarAporteRecorrente(PDO $conexao, int $idUsuario, string $simbolo, int $vezes, float $valor, string $nomeCarteira): void
+{
+    if ($vezes <= 0) {
+        return;
+    }
+
+    $mensagem = $vezes === 1
+        ? formatarReais($valor) . " investidos em $simbolo na carteira $nomeCarteira."
+        : "$vezes aportes de " . formatarReais($valor) . " em $simbolo (parcelas pendentes) na carteira $nomeCarteira.";
+
+    notificarUsuario($conexao, $idUsuario, "Aporte recorrente realizado", $mensagem, "Aporte");
+}
+
 /**
  * Avisa uma única vez quando o patrimônio de uma carteira alcança a meta definida.
  * Recebe as carteiras já consolidadas pelo PatrimonioService.

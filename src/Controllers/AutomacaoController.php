@@ -3,6 +3,7 @@ require_once __DIR__ . "/../../database/conexao.php";
 require_once __DIR__ . "/../Services/CotacaoService.php";
 require_once __DIR__ . "/../Services/AporteService.php";
 require_once __DIR__ . "/../Services/PosicaoService.php";
+require_once __DIR__ . "/../Services/NotificacaoService.php";
 
 function calcularProximaExecucao($dataAtual, $frequencia)
 {
@@ -527,9 +528,13 @@ function processarAportesRecorrentesCron(PDO $conexao)
                     r.frequencia_recorrente,
                     r.dia_referencia_recorrente,
                     r.proxima_execucao_recorrente,
-                    a.cotacao_automatica_ativo::int AS cotacao_automatica
+                    a.cotacao_automatica_ativo::int AS cotacao_automatica,
+                    a.simbolo_ativo,
+                    c.id_usuario,
+                    c.nome_carteira
                 FROM aporte_recorrente r
                 JOIN ativo a ON a.id_ativo = r.id_ativo
+                JOIN carteira c ON c.id_carteira = r.id_carteira
                 WHERE r.id_aporte_recorrente = :id
                   AND r.ativo_flag_recorrente::int = 1
                   AND r.proxima_execucao_recorrente <= :hoje
@@ -650,6 +655,16 @@ function processarAportesRecorrentesCron(PDO $conexao)
             $update->execute([":proxima" => $dataExecucao, ":id" => $idRecorrente]);
 
             $conexao->commit();
+
+            // Shown in the app and as a phone notification: it happened while the user was away.
+            notificarAporteRecorrente(
+                $conexao,
+                (int) $recorrente["id_usuario"],
+                (string) $recorrente["simbolo_ativo"],
+                $criados,
+                $valor,
+                (string) $recorrente["nome_carteira"]
+            );
 
             $resultado["processados"]++;
             $resultado["aportes_criados"] += $criados;
