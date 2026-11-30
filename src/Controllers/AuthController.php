@@ -3,6 +3,9 @@ require_once __DIR__ . "/../../config/email.php";
 require_once __DIR__ . "/../Services/AuthService.php";
 require_once __DIR__ . "/../../database/conexao.php";
 require_once __DIR__ . "/../Middleware/Authentication.php";
+require_once __DIR__ . "/../Services/ValidacaoCadastroService.php";
+require_once __DIR__ . "/../Services/SessionService.php";
+require_once __DIR__ . "/../Services/TermsService.php";
 
 function login()
 {
@@ -58,19 +61,27 @@ function login()
         exit;
     }
 
-    $accessToken = criarToken($usuario["id_usuario"]);
+    // Só entra quem confirmou o e-mail (o app abre a tela do código quando recebe este aviso).
+    if (!perfilVerdadeiro($usuario["email_verificado_usuario"] ?? false)) {
+        echo json_encode([
+            "success" => false,
+            "email_nao_verificado" => true,
+            "email_usuario" => $usuario["email_usuario"],
+            "message" => "Confirme seu e-mail para entrar."
+        ]);
+        exit;
+    }
 
+    // Sessão de 30 dias ligada ao aparelho (o app envia o nome dele em "dispositivo").
     $refreshToken = criarRefreshToken();
-
-    $refreshTokenHash = criarHashRefreshToken($refreshToken);
-
-    $expiraEm = date(
-        "Y-m-d H:i:s",
-        time() + (60 * 60 * 24 * 30)
+    $idSessao = createSession(
+        $conexao,
+        (int) $usuario["id_usuario"],
+        criarHashRefreshToken($refreshToken),
+        "Android",
+        sessionDeviceName($dados["dispositivo"] ?? null, "Android")
     );
-
-
-    criarSessaoUsuarioService($conexao, $usuario, $refreshTokenHash, $expiraEm);
+    $accessToken = criarToken($usuario["id_usuario"], $idSessao);
 
     echo json_encode([
         "success" => true,
@@ -85,38 +96,76 @@ function login()
     ]);
 }
 
+// POST /auth/registrarNovoUsuario
+// Obrigatórios: nome, e-mail e senha. O telefone é opcional e só é validado se enviado.
 function registrarUsuario()
 {
     global $conexao;
 
     $dados = json_decode(file_get_contents("php://input"), true);
+    if (!is_array($dados)) {
+        $dados = [];
+    }
 
-    $nome = $dados['nome_usuario'];
-    $email = $dados['email_usuario'];
-    $senha = $dados['senha_usuario'];
-    $cpf = $dados['cpf_usuario'];
-    $telefone = $dados['telefone_usuario'];
+    $nome = preg_replace("/\s+/u", " ", trim((string) ($dados['nome_usuario'] ?? '')));
+    $email = mb_strtolower(trim((string) ($dados['email_usuario'] ?? '')), "UTF-8");
+    $senha = (string) ($dados['senha_usuario'] ?? '');
+    $telefone = telefoneSomenteDigitos((string) ($dados['telefone_usuario'] ?? ''));
 
-    if (empty($nome) || empty($email) || empty($senha) || empty($cpf) || empty($telefone)) {
-        echo json_encode([
-            "status" => "erro",
-            "mensagem" => "Todos os campos são obrigatórios."
-        ]);
+    $erro = null;
+
+    if ($nome === '' || $email === '' || $senha === '') {
+        $erro = "Nome, e-mail e senha são obrigatórios.";
+    } elseif (mb_strlen($nome, "UTF-8") < 2 || mb_strlen($nome, "UTF-8") > 100) {
+        $erro = "Informe um nome com 2 a 100 caracteres.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 120) {
+        $erro = "E-mail inválido.";
+    } elseif (strlen($senha) < PERFIL_SENHA_MIN) {
+        $erro = "A senha precisa ter pelo menos " . PERFIL_SENHA_MIN . " caracteres.";
+    } elseif ($telefone === null) {
+        $erro = "Telefone inválido. Use o DDD, por exemplo (11) 91234-5678, ou deixe em branco.";
+    }
+
+    if ($erro !== null) {
+        echo json_encode(["status" => "erro", "mensagem" => $erro]);
         exit;
     }
 
     $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
 
-    $usuario = registrarNovoUsuarioService(
-        $conexao,
-        $nome,
-        $email,
-        $senhaHash,
-        $cpf,
-        $telefone
-    );
+    try {
+        $usuario = registrarNovoUsuarioService(
+            $conexao,
+            $nome,
+            $email,
+            $senhaHash,
+            $telefone === '' ? null : $telefone
+        );
+    } catch (PDOException $erro) {
+        // 23505 = já existe uma conta com este e-mail ou telefone
+        if ($erro->getCode() === '23505') {
+            http_response_code(409);
+            echo json_encode([
+                "status" => "erro",
+                "mensagem" => "Já existe uma conta com este e-mail ou telefone."
+            ]);
+            exit;
+        }
+
+        error_log("Erro ao registrar usuário: " . $erro->getMessage());
+        http_response_code(500);
+        echo json_encode([
+            "status" => "erro",
+            "mensagem" => "Não foi possível concluir o cadastro agora."
+        ]);
+        exit;
+    }
 
     $idUsuario = $usuario['id_usuario'];
+
+    if (filter_var($dados['aceite_termos'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+        acceptTerms($conexao, (int) $idUsuario);
+    }
 
     $codigo = str_pad(
         random_int(0, 999999),
@@ -224,7 +273,9 @@ function refresh()
         exit;
     }
 
-    $novoAccessToken = criarToken($sessao["id_usuario"]);
+    // O token novo continua ligado à mesma sessão (aparelho) e o último uso é anotado.
+    isSessionActive($conexao, (int) $sessao["id_sessao"], (int) $sessao["id_usuario"]);
+    $novoAccessToken = criarToken($sessao["id_usuario"], (int) $sessao["id_sessao"]);
 
     echo json_encode([
         "success" => true,
@@ -298,12 +349,25 @@ function loginSite()
         exit;
     }
 
-    $token = criarToken($usuario["id_usuario"]);
 
+    // Refresh token aleatório (só o hash vai para o banco) numa sessão de 30 dias ligada ao
+    // navegador; o access token de 15 minutos carrega o id dessa sessão.
+    $refreshToken = criarRefreshToken();
+    $idSessao = createSession(
+        $conexao,
+        (int) $usuario["id_usuario"],
+        criarHashRefreshToken($refreshToken),
+        "Site",
+        sessionDeviceName($dados["dispositivo"] ?? null, "Site", (string) ($_SERVER["HTTP_USER_AGENT"] ?? ""))
+    );
+    $accessToken = criarToken($usuario["id_usuario"], $idSessao);
+
+    // Retorna os dois tokens para o site.
     echo json_encode([
         "success" => true,
         "message" => "Login realizado com sucesso",
-        "token" => $token,
+        "token" => $accessToken,
+        "refreshToken" => $refreshToken,
         "user" => [
             "id_usuario" => $usuario["id_usuario"],
             "nome_usuario" => $usuario["nome_usuario"],
@@ -474,6 +538,7 @@ function verifyEmail()
                 "status" => "erro",
                 "mensagem" => "E-mail inválido."
             ]);
+            exit;
         }
 
         if (!preg_match("/^[0-9]{6}$/", $codigo)) {
@@ -691,7 +756,74 @@ function perfilObter()
         perfilResponder(404, ["success" => false, "message" => "Usuário não encontrado."]);
     }
 
-    perfilResponder(200, ["success" => true, "user" => $usuario]);
+    perfilResponder(200, ["success" => true, "user" => perfilParaResposta($conexao, $usuario, $id)]);
+}
+
+/** Dados do perfil como o site e o app exibem, com o telefone formatado. */
+function perfilParaResposta(PDO $conexao, array $usuario, $id): array
+{
+    $usuario["email_verificado_usuario"] = perfilVerdadeiro($usuario["email_verificado_usuario"] ?? false);
+    $usuario["google_vinculado"] = perfilGoogleVinculado($conexao, $id);
+    $usuario["telefone_formatado"] = formatarTelefone($usuario["telefone_usuario"] ?? null);
+
+    return $usuario;
+}
+
+// POST /auth/googleConfig -> ID do cliente Web do Google (valor público) para o app iniciar o login
+function googleConfig()
+{
+    $clientId = $_ENV["GOOGLE_CLIENT_ID_WEB"] ?? getenv("GOOGLE_CLIENT_ID_WEB") ?: "";
+
+    if ($clientId === "") {
+        perfilResponder(503, ["success" => false, "message" => "Login com Google indisponível no momento."]);
+    }
+
+    perfilResponder(200, ["success" => true, "client_id" => $clientId]);
+}
+
+// POST /auth/perfilAtualizar   {nome_usuario?, telefone_usuario?}  (só os campos enviados mudam)
+function perfilAtualizar()
+{
+    global $conexao;
+    $id = autenticar();
+
+    $dados = perfilEntrada();
+
+    $nome = null;
+    if (array_key_exists("nome_usuario", $dados)) {
+        $nome = preg_replace("/\s+/u", " ", trim((string) $dados["nome_usuario"]));
+        $tamanho = mb_strlen($nome, "UTF-8");
+        if ($tamanho < 2 || $tamanho > 100) {
+            perfilResponder(400, ["success" => false, "message" => "Informe um nome com 2 a 100 caracteres."]);
+        }
+    }
+
+    $mudarTelefone = array_key_exists("telefone_usuario", $dados);
+    $telefone = null;
+    if ($mudarTelefone) {
+        $telefone = telefoneSomenteDigitos((string) $dados["telefone_usuario"]);
+        if ($telefone === null) {
+            perfilResponder(400, ["success" => false, "message" => "Informe o telefone com DDD, por exemplo (11) 91234-5678."]);
+        }
+    }
+
+    if ($nome === null && !$mudarTelefone) {
+        perfilResponder(400, ["success" => false, "message" => "Nenhum dado para atualizar."]);
+    }
+
+    try {
+        perfilAtualizarDados($conexao, $id, $nome, $telefone, $mudarTelefone);
+    } catch (PDOException $erro) {
+        if ($erro->getCode() === "23505") {
+            perfilResponder(409, ["success" => false, "message" => "Este telefone já está em uso por outra conta."]);
+        }
+        error_log("Erro ao atualizar perfil: " . $erro->getMessage());
+        perfilResponder(500, ["success" => false, "message" => "Não foi possível salvar agora."]);
+    }
+
+    $usuario = perfilBuscarUsuario($conexao, $id);
+
+    perfilResponder(200, ["success" => true, "message" => "Dados atualizados.", "user" => perfilParaResposta($conexao, $usuario, $id)]);
 }
 
 // POST /perfil/foto   (multipart/form-data, campo "foto")

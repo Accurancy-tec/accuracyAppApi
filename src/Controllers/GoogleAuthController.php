@@ -43,8 +43,14 @@ class GoogleAuthController
                 }
 
                 // 2) Já existe usuário com esse e-mail? Se não, cria.
-                $id = $this->oauthRepo->buscarUsuarioPorEmail($dados['email'])
-                    ?? $this->oauthRepo->criarUsuario($dados['nome'], $dados['email']);
+                $existente = $this->oauthRepo->buscarUsuarioPorEmail($dados['email']);
+                if ($existente !== null) {
+                    // o Google já confirmou esse e-mail
+                    $this->oauthRepo->marcarEmailVerificado($existente);
+                    $id = $existente;
+                } else {
+                    $id = $this->oauthRepo->criarUsuario($dados['nome'], $dados['email']);
+                }
 
                 // 3) Liga o usuário à conta Google
                 $this->oauthRepo->criarVinculo($id, 'Google', $dados['sub'], $dados['email']);
@@ -58,7 +64,20 @@ class GoogleAuthController
                 throw new \RuntimeException('Usuário não encontrado após o login.');
             }
 
-            $token = $this->gerarToken($usuario);
+            // refresh token (como no auth/login): sem ele o app perderia a sessão em 15 minutos.
+            // O app Android chama com OkHttp; o resto é o site.
+            require_once __DIR__ . '/../Middleware/Authentication.php';
+            require_once __DIR__ . '/../Services/SessionService.php';
+            $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            $plataforma = stripos($userAgent, 'okhttp') !== false ? 'Android' : 'Site';
+            $refreshToken = \criarRefreshToken();
+            $idSessao = $this->oauthRepo->criarSessao(
+                (string) $usuario['id_usuario'],
+                \criarHashRefreshToken($refreshToken),
+                $plataforma,
+                \sessionDeviceName($input['dispositivo'] ?? null, $plataforma, $userAgent)
+            );
+            $token = $this->gerarToken($usuario, $idSessao);
 
         } catch (\Throwable $e) {
             error_log('Erro no login com Google: ' . $e->getMessage());
@@ -71,9 +90,10 @@ class GoogleAuthController
         }
 
         $this->responder(200, [
-            'success' => true,
-            'token'   => $token,
-            'user'    => $usuario,
+            'success'      => true,
+            'token'        => $token,
+            'refreshToken' => $refreshToken,
+            'user'         => $usuario,
         ]);
     }
 
@@ -81,11 +101,11 @@ class GoogleAuthController
      * Mesmo JWT do auth/loginSite (criarToken está em Middleware/Authentication.php),
      * então o token do Google é idêntico ao do login normal.
      */
-    private function gerarToken(array $usuario): string
+    private function gerarToken(array $usuario, int $idSessao): string
     {
         require_once __DIR__ . '/../Middleware/Authentication.php';
 
-        return criarToken($usuario['id_usuario']);
+        return criarToken($usuario['id_usuario'], $idSessao);
     }
 
     private function responder(int $status, array $corpo): void

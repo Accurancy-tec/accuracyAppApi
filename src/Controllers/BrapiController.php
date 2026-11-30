@@ -2,7 +2,6 @@
 
 require_once __DIR__ . "/../../config/cors.php";
 require_once __DIR__ . "/../Middleware/Authentication.php";
-require_once __DIR__ . "/../Services/BrapiService.php";
 require_once __DIR__ . "/../../database/conexao.php";
 
 /** Seconds a successful brapi response is reused (protects the free plan rate limit). */
@@ -280,7 +279,8 @@ function fiiDadosDaCotacao(array $item): array
 function fiiHistoricoFallback(array $symbols): array
 {
     $symbols = array_values(array_unique(array_filter(array_map(
-        static fn($s) => strtoupper(trim((string) $s)), $symbols
+        static fn($s) => strtoupper(trim((string) $s)),
+        $symbols
     ))));
     if (!$symbols) return [];
 
@@ -480,15 +480,19 @@ function listarAtivosInternacionais(): void
     $sortBy = trim((string) ($_GET['sortBy'] ?? 'volume'));
     $sortOrder = strtolower(trim((string) ($_GET['sortOrder'] ?? 'desc')));
 
-    if ($page === false || $page === null || $limit === false || $limit === null
-        || $page < 1 || $limit < 1 || $limit > 20) {
+    if (
+        $page === false || $page === null || $limit === false || $limit === null
+        || $page < 1 || $limit < 1 || $limit > 20
+    ) {
         responderErroBrapi('Página inválida ou limite fora do intervalo (1 a 20).', 400);
         return;
     }
 
     $ordenacoesPermitidas = ['name', 'close', 'change', 'change_abs', 'volume', 'market_cap_basic'];
-    if (!in_array($sortBy, $ordenacoesPermitidas, true)
-        || !in_array($sortOrder, ['asc', 'desc'], true)) {
+    if (
+        !in_array($sortBy, $ordenacoesPermitidas, true)
+        || !in_array($sortOrder, ['asc', 'desc'], true)
+    ) {
         responderErroBrapi('Critério de ordenação inválido.', 400);
         return;
     }
@@ -521,8 +525,10 @@ function listarAtivosInternacionais(): void
         $resposta = brapiRequest('quote/list', $query);
         if (!$resposta['ok']) {
             $status = (int) ($resposta['status'] ?? 502);
-            responderErroBrapi('Não foi possível consultar BDRs e ETFs na brapi.',
-                $status >= 400 && $status < 600 ? $status : 502);
+            responderErroBrapi(
+                'Não foi possível consultar BDRs e ETFs na brapi.',
+                $status >= 400 && $status < 600 ? $status : 502
+            );
             return;
         }
 
@@ -586,6 +592,103 @@ function listarAtivosInternacionais(): void
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
+/**
+ * Lista de FIIs sem o plano Pro: usa quote/list (subType=fii). Mantem o mesmo formato de
+ * resposta de listarFiis(); os campos detalhados (segmento, P/VP, DY...) ficam nulos.
+ */
+function listarFiisPadrao(int $page, int $limit, string $search, string $sortBy, string $sortOrder): void
+{
+    $mapaOrdenacao = [
+        'symbol' => 'name',
+        'name' => 'name',
+        'price' => 'close',
+    ];
+    $ordenarPor = $mapaOrdenacao[$sortBy] ?? 'volume';
+
+    $query = [
+        'type' => 'fund',
+        'subType' => 'fii',
+        'page' => $page,
+        'limit' => $limit,
+        'sortBy' => $ordenarPor,
+        'sortOrder' => $sortOrder,
+    ];
+    if ($search !== '') {
+        $query['search'] = $search;
+    }
+
+    $resposta = brapiRequest('quote/list', $query);
+    if (!$resposta['ok']) {
+        $status = (int) ($resposta['status'] ?? 502);
+        error_log('Erro ao listar FIIs (lista padrao). HTTP: ' . $status);
+        responderErroBrapi('Não foi possível consultar os FIIs na brapi.',
+            $status === 429 ? 429 : 502);
+        return;
+    }
+
+    $dados = json_decode((string) $resposta['body'], true);
+    if (!is_array($dados) || !isset($dados['stocks']) || !is_array($dados['stocks'])) {
+        error_log('Resposta da lista padrao de FIIs em formato inesperado.');
+        responderErroBrapi('Resposta inválida da brapi ao listar FIIs.');
+        return;
+    }
+
+    $stocks = [];
+    foreach ($dados['stocks'] as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $symbol = strtoupper(trim((string) ($item['stock'] ?? $item['symbol'] ?? '')));
+        if ($symbol === '' || !preg_match('/^[A-Z0-9.^_-]{1,24}$/', $symbol)) {
+            continue;
+        }
+
+        $nome = $item['name'] ?? $item['longName'] ?? $item['shortName'] ?? $symbol;
+        $close = $item['close'] ?? $item['regularMarketPrice'] ?? null;
+        $change = $item['change'] ?? $item['regularMarketChangePercent'] ?? null;
+        $volume = $item['volume'] ?? $item['regularMarketVolume'] ?? null;
+        $logo = $item['logo'] ?? $item['logourl'] ?? $item['logoUrl'] ?? null;
+        if (!is_string($logo) || trim($logo) === '') {
+            $logo = 'https://icons.brapi.dev/icons/' . rawurlencode($symbol) . '.svg';
+        }
+
+        $stocks[] = [
+            'stock' => $symbol,
+            'name' => is_string($nome) && trim($nome) !== '' ? trim($nome) : $symbol,
+            'close' => is_numeric($close) && (float) $close > 0 ? (float) $close : null,
+            'change' => is_numeric($change) && is_finite((float) $change) ? (float) $change : null,
+            'volume' => is_numeric($volume) ? (int) $volume : null,
+            'logo' => $logo,
+            'marketTime' => null,
+            'segmentType' => null,
+            'segmentoAtuacao' => null,
+            'mandate' => null,
+            'tipoGestao' => null,
+            'navPerShare' => null,
+            'priceToNav' => null,
+            'dividendYield12m' => null,
+            'totalInvestors' => null,
+        ];
+    }
+
+    $paginacao = [];
+    if (isset($dados['currentPage']) || isset($dados['totalPages'])) {
+        $paginacao = $dados;
+    }
+
+    echo json_encode([
+        'success' => true,
+        'stocks' => $stocks,
+        'paginacao' => [
+            'paginaAtual' => (int) ($paginacao['currentPage'] ?? $page),
+            'totalPaginas' => (int) ($paginacao['totalPages'] ?? 1),
+            'totalAtivos' => isset($paginacao['totalCount']) ? (int) $paginacao['totalCount'] : null,
+            'temProximaPagina' => (bool) ($paginacao['hasNextPage'] ?? false),
+        ],
+        'filtrosDetalhados' => false,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+}
+
 function listarFiis(): void
 {
     header('Content-Type: application/json; charset=UTF-8');
@@ -705,13 +808,11 @@ function listarFiis(): void
     if (!$respostaLista['ok']) {
         $status = (int) ($respostaLista['status'] ?? 502);
 
-        if ($status === 403) {
-            responderErroBrapi('O plano da brapi não liberou a listagem detalhada de FIIs.', 403);
-            return;
-        }
-
-        if ($status === 401) {
-            responderErroBrapi('A autenticação da brapi foi recusada. Verifique o token configurado.', 502);
+        // A lista detalhada (v2/fii/list) e exclusiva do plano Pro. Sem ela, usa a lista
+        // padrao da brapi (quote/list, tipo FII), que funciona em todos os planos.
+        if ($status === 401 || $status === 403) {
+            error_log('v2/fii/list recusada (HTTP ' . $status . '); usando a lista padrao de FIIs.');
+            listarFiisPadrao($page, $limit, $search, $sortBy, $sortOrder);
             return;
         }
 
@@ -911,11 +1012,67 @@ function getFiiQuote(): void
     $resultado = brapiRequest('quote/' . rawurlencode($ticker));
     if (!$resultado['ok']) {
         $status = (int) ($resultado['status'] ?? 502);
-        responderErroBrapi('Não foi possível consultar a cotação do FII na brapi.',
-            $status >= 400 && $status < 600 ? $status : 502);
+        responderErroBrapi(
+            'Não foi possível consultar a cotação do FII na brapi.',
+            $status >= 400 && $status < 600 ? $status : 502
+        );
         return;
     }
     echo $resultado['body'];
+}
+
+/**
+ * Historico diario de um FII pelo endpoint padrao (v2/stocks/historical), sem plano Pro.
+ * Retorna o mesmo formato de historicoFiis() ou null se a brapi recusar.
+ */
+function historicoFiisPadrao(string $symbol, string $range): ?array
+{
+    $rangeBusca = $range === '1d' ? '7d' : $range;
+    $resposta = brapiRequest('v2/stocks/historical', [
+        'symbols' => $symbol,
+        'range' => $rangeBusca,
+        'interval' => '1d',
+        'sortOrder' => 'asc',
+    ]);
+    if (!$resposta['ok']) {
+        error_log('Historico padrao de FII indisponivel. HTTP: ' . ($resposta['status'] ?? 0));
+        return null;
+    }
+
+    $dados = json_decode((string) $resposta['body'], true);
+    if (!is_array($dados) || !isset($dados['results']) || !is_array($dados['results'])) {
+        return null;
+    }
+
+    $results = [];
+    foreach ($dados['results'] as $item) {
+        if (!is_array($item)) continue;
+        $pontos = $item['data']['historicalDataPrice'] ?? [];
+        if (!is_array($pontos)) $pontos = [];
+
+        if ($range === '1d' && !empty($pontos)) {
+            usort($pontos, static function ($a, $b) {
+                $dataA = is_array($a) && is_numeric($a['date'] ?? null) ? (int) $a['date'] : 0;
+                $dataB = is_array($b) && is_numeric($b['date'] ?? null) ? (int) $b['date'] : 0;
+                return $dataA <=> $dataB;
+            });
+            $pontos = array_slice($pontos, -2);
+        }
+
+        $results[] = [
+            'requestedSymbol' => $symbol,
+            'symbol' => (string) ($item['symbol'] ?? $symbol),
+            'data' => [
+                'usedRange' => $range,
+                'usedInterval' => '1d',
+                'historicalDataPrice' => $pontos,
+            ],
+        ];
+    }
+    if (!$results) return null;
+
+    return ['results' => $results, 'requestedAt' => $dados['requestedAt'] ?? null,
+        'took' => $dados['took'] ?? null];
 }
 
 function historicoFiis(): void
@@ -923,8 +1080,14 @@ function historicoFiis(): void
     header('Content-Type: application/json; charset=UTF-8');
     $symbol = strtoupper(trim((string) ($_GET['symbol'] ?? '')));
     $range = trim((string) ($_GET['range'] ?? '3mo'));
-    $intervalos = ['1d' => '-7 days', '7d' => '-7 days', '1mo' => '-1 month', '3mo' => '-3 months',
-        '6mo' => '-6 months', '1y' => '-1 year'];
+    $intervalos = [
+        '1d' => '-7 days',
+        '7d' => '-7 days',
+        '1mo' => '-1 month',
+        '3mo' => '-3 months',
+        '6mo' => '-6 months',
+        '1y' => '-1 year'
+    ];
 
     if ($symbol === '' || !preg_match('/^[A-Z0-9.^_-]{1,24}$/', $symbol)) {
         responderErroBrapi('Ticker de FII ausente ou inválido.', 400);
@@ -947,12 +1110,20 @@ function historicoFiis(): void
 
     if (!$resultado['ok']) {
         $status = (int) ($resultado['status'] ?? 502);
-        if ($status === 403) {
-            responderErroBrapi('O plano da brapi não liberou o histórico diário deste FII.', 403);
+        // Historico detalhado (v2/fii/historical) e do plano Pro: usa o historico padrao.
+        if ($status === 401 || $status === 403) {
+            $padrao = historicoFiisPadrao($symbol, $range);
+            if ($padrao !== null) {
+                echo json_encode($padrao, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                return;
+            }
+            responderErroBrapi('Não foi possível consultar o histórico deste FII na brapi.', 502);
             return;
         }
-        responderErroBrapi('Não foi possível consultar o histórico diário do FII na brapi.',
-            $status >= 400 && $status < 600 ? $status : 502);
+        responderErroBrapi(
+            'Não foi possível consultar o histórico diário do FII na brapi.',
+            $status >= 400 && $status < 600 ? $status : 502
+        );
         return;
     }
 
@@ -991,8 +1162,11 @@ function historicoFiis(): void
             ],
         ];
     }
-    echo json_encode(['results' => $results, 'requestedAt' => $dados['requestedAt'] ?? null,
-        'took' => $dados['took'] ?? null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode([
+        'results' => $results,
+        'requestedAt' => $dados['requestedAt'] ?? null,
+        'took' => $dados['took'] ?? null
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
 /**
@@ -1112,8 +1286,10 @@ function listarContratosFuturos(): void
         responderErroBrapi('Pagina invalida ou limite fora do intervalo (1 a 20).', 400);
         return;
     }
-    if (!in_array($sortBy, ['symbol', 'expirationDate', 'underlyingAsset'], true)
-        || !in_array($sortOrder, ['asc', 'desc'], true)) {
+    if (
+        !in_array($sortBy, ['symbol', 'expirationDate', 'underlyingAsset'], true)
+        || !in_array($sortOrder, ['asc', 'desc'], true)
+    ) {
         responderErroBrapi('Criterio de ordenacao de contratos invalido.', 400);
         return;
     }
@@ -1245,10 +1421,12 @@ function listarContratosFuturos(): void
                 continue;
             }
             $symbolCurva = strtoupper(trim((string) ($contratoCurva['symbol'] ?? '')));
-            if ($symbolCurva !== '' && isset($quotesBySymbol[$symbolCurva])
+            if (
+                $symbolCurva !== '' && isset($quotesBySymbol[$symbolCurva])
                 && (is_numeric($quotesBySymbol[$symbolCurva]['settlement'] ?? null)
                     || is_numeric($quotesBySymbol[$symbolCurva]['settlementRate'] ?? null)
-                    || is_numeric($quotesBySymbol[$symbolCurva]['close'] ?? null))) {
+                    || is_numeric($quotesBySymbol[$symbolCurva]['close'] ?? null))
+            ) {
                 continue;
             }
             if ($symbolCurva !== '') {
@@ -1395,7 +1573,7 @@ function getFutureQuote(): void
             'regularMarketChangePercent' => is_numeric($quote['oscillationPct'] ?? null) ? (float) $quote['oscillationPct'] : null,
             'regularMarketTime' => $time,
             'regularMarketOpen' => null,
-            'regularMarketDayHigh' => (!$isRate &&is_numeric($quote['high'] ?? null)) ? (float) $quote['high'] : null,
+            'regularMarketDayHigh' => (!$isRate && is_numeric($quote['high'] ?? null)) ? (float) $quote['high'] : null,
             'fiftyTwoWeekHigh' => null,
             'fiftyTwoWeekLow' => null,
             'currency' => (string) ($quote['tradingCurrency'] ?? 'BRL'),
@@ -1409,8 +1587,10 @@ function getFutureQuote(): void
         responderErroBrapi('A brapi não retornou cotação para este contrato futuro.', 404);
         return;
     }
-    echo json_encode(['results' => $results, 'requestedAt' => $body['requestedAt'] ?? null],
-        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(
+        ['results' => $results, 'requestedAt' => $body['requestedAt'] ?? null],
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
 }
 
 function historicoFuturos(): void
@@ -1419,8 +1599,12 @@ function historicoFuturos(): void
     $symbol = strtoupper(trim((string) ($_GET['symbol'] ?? '')));
     $range = trim((string) ($_GET['range'] ?? '3mo'));
     $intervalos = [
-        '1d' => '-7 days', '7d' => '-7 days', '1mo' => '-1 month',
-        '3mo' => '-3 months', '6mo' => '-6 months', '1y' => '-1 year',
+        '1d' => '-7 days',
+        '7d' => '-7 days',
+        '1mo' => '-1 month',
+        '3mo' => '-3 months',
+        '6mo' => '-6 months',
+        '1y' => '-1 year',
     ];
     if ($symbol === '' || !preg_match('/^[A-Z0-9.^_-]{1,24}$/', $symbol)) {
         responderErroBrapi('Código do contrato futuro ausente ou inválido.', 400);
@@ -1485,43 +1669,29 @@ function historicoFuturos(): void
         'symbol' => (string) ($future['symbol'] ?? $symbol),
         'data' => ['usedRange' => $range, 'usedInterval' => '1d', 'historicalDataPrice' => $points],
     ]];
-    echo json_encode(['results' => $results, 'requestedAt' => $body['requestedAt'] ?? null,
-        'took' => $body['took'] ?? null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode([
+        'results' => $results,
+        'requestedAt' => $body['requestedAt'] ?? null,
+        'took' => $body['took'] ?? null
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
-function patrimonioCarteirasAcaoController(): void {
-
+// GET /brapi/patrimonio-carteiras  (mantida para integrações antigas; o cálculo é o mesmo de /carteiras/resumo)
+function patrimonioCarteirasAcaoController(): void
+{
     global $conexao;
     header('Content-Type: application/json; charset=UTF-8');
 
     try {
-        $idUsuario = autenticar();
-        $resultado = getCarteirasDoUsuario($conexao, $idUsuario);
-        $idCarteira = $resultado['id_carteira'];
-        
-        $resultado = patrimonioCarteirasAcaoService(
-            $conexao,
-            $idUsuario,
-            $idCarteira,
-        );
+        require_once __DIR__ . '/../Services/PatrimonioService.php';
 
-        // O status HTTP é usado pelo Controller,
-        // mas não será incluído no JSON.
-        $statusHttp = $resultado['http_status'] ?? 200;
-
-        unset($resultado['http_status']);
-
-        http_response_code($statusHttp);
+        $idUsuario = (int) autenticar();
 
         echo json_encode(
-            $resultado,
+            ['success' => true] + montarPatrimonioUsuario($conexao, $idUsuario),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
-
     } catch (Throwable $erro) {
-        error_log(
-            'Erro em patrimonioCarteirasController: ' .
-            $erro->getMessage()
-        );
+        error_log('Erro em patrimonioCarteirasAcaoController: ' . $erro->getMessage());
 
         http_response_code(500);
 
@@ -1530,4 +1700,92 @@ function patrimonioCarteirasAcaoController(): void {
             'message' => 'Erro interno ao consultar o patrimônio.'
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
+}
+
+function listarFiisCatalogo(): void
+{
+    header("Content-Type: application/json; charset=UTF-8");
+
+    $pagina = filter_var(
+        $_GET["page"] ?? 1,
+        FILTER_VALIDATE_INT
+    );
+
+    $limite = filter_var(
+        $_GET["limit"] ?? 20,
+        FILTER_VALIDATE_INT
+    );
+
+    if (
+        $pagina === false ||
+        $limite === false ||
+        $pagina < 1 ||
+        $limite < 1 ||
+        $limite > 20
+    ) {
+        http_response_code(400);
+        echo json_encode([
+            "success" => false,
+            "message" => "Paginação inválida."
+        ]);
+        return;
+    }
+
+    $resultado = brapiRequest("quote/list", [
+        "subType" => "fii",
+        "page" => $pagina,
+        "limit" => $limite,
+        "sortBy" => "volume",
+        "sortOrder" => "desc"
+    ]);
+
+    if (!$resultado["ok"]) {
+        http_response_code(502);
+        echo json_encode([
+            "success" => false,
+            "message" => "Não foi possível consultar os FIIs."
+        ]);
+        return;
+    }
+
+    $dados = json_decode($resultado["body"], true);
+
+    if (!is_array($dados)) {
+        http_response_code(502);
+        echo json_encode([
+            "success" => false,
+            "message" => "Resposta inválida da BRAPI."
+        ]);
+        return;
+    }
+
+    $ativos = [];
+
+    foreach (($dados["stocks"] ?? []) as $ativo) {
+        if (($ativo["subType"] ?? "") !== "fii") {
+            continue;
+        }
+
+        $ativos[] = [
+            "stock" => $ativo["stock"],
+            "name" => $ativo["name"] ?? $ativo["stock"],
+            "close" => $ativo["close"] ?? null,
+            "change" => $ativo["change"] ?? null,
+            "volume" => $ativo["volume"] ?? null,
+            "logo" => $ativo["logo"] ?? null
+        ];
+    }
+
+    $totalPaginas = (int) ($dados["totalPages"] ?? 1);
+
+    echo json_encode([
+        "success" => true,
+        "stocks" => $ativos,
+        "paginacao" => [
+            "paginaAtual" => $pagina,
+            "totalPaginas" => $totalPaginas,
+            "temProximaPagina" =>
+            (bool) ($dados["hasNextPage"] ?? false)
+        ]
+    ], JSON_UNESCAPED_UNICODE);
 }

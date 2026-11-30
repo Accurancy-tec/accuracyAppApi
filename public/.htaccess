@@ -1,4 +1,10 @@
+# Router of the API. In Docker this folder is the DocumentRoot; on shared hosting the .htaccess
+# of the parent folder sends every request here. Anything that is not a real file goes to index.php.
 RewriteEngine On
+
+# The Authorization header (Bearer token) must reach PHP even when it runs as CGI/FastCGI.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

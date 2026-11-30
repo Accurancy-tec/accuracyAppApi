@@ -3,6 +3,10 @@
 require_once __DIR__ . '/../src/Controllers/AuthController.php';
 require_once __DIR__ . '/OAUTH.php'; // define loginGoogle() e loginLinkedin()
 require_once __DIR__ . '/../src/Controllers/AdminController.php';
+require_once __DIR__ . '/../src/Controllers/TermsController.php';
+require_once __DIR__ . '/../src/Controllers/SessionController.php';
+require_once __DIR__ . '/../src/Controllers/PasswordRecoveryController.php';
+require_once __DIR__ . '/../src/Controllers/AdminQuizController.php';
 
 $acao = $partes[1] ?? null;
 
@@ -32,12 +36,42 @@ switch ($acao) {
         loginGoogle();
         break;
 
+    case 'googleConfig':
+        googleConfig();
+        break;
+
     case 'registrarNovoUsuario':
         registrarUsuario();
         break;
 
     case 'refresh':
         refresh();
+        break;
+    case 'recuperarSenha':
+        forgotPasswordController();
+        break;
+    case 'redefinirSenha':
+        resetPasswordController();
+        break;
+    case 'sessoes':
+        listSessionsController();
+        break;
+    case 'sessaoEncerrar':
+        endSessionController();
+        break;
+    case 'sessoesEncerrar':
+        endAllSessionsController();
+        break;
+    case 'sair':
+        logoutController();
+        break;
+
+    case 'termos':
+        termsStatusController();
+        break;
+
+    case 'aceitar-termos':
+        acceptTermsController();
         break;
 
     case 'verify-email':
@@ -50,6 +84,10 @@ switch ($acao) {
 
     case 'perfilObter':
         perfilObter();
+        break;
+
+    case 'perfilAtualizar':
+        perfilAtualizar();
         break;
 
     case 'perfilFoto':
@@ -96,22 +134,6 @@ switch ($acao) {
         adminDeletarUsuario();
         break;
 
-    case 'adminCategoriasNoticia':
-        adminCategoriasNoticia();
-        break;
-
-    case 'adminListarNoticias':
-        adminListarNoticias();
-        break;
-
-    case 'adminCriarNoticia':
-        adminCriarNoticia();
-        break;
-
-    case 'adminExcluirNoticia':
-        adminExcluirNoticia();
-        break;
-
     case 'adminListarAdmins':
         adminListarAdmins();
         break;
@@ -121,6 +143,18 @@ switch ($acao) {
         break;
     case 'adminOpcoesCurso':
         adminOpcoesCurso();
+        break;
+
+    case 'adminListarQuiz':
+        adminListQuizController();
+        break;
+
+    case 'adminCriarQuiz':
+        adminCreateQuizController();
+        break;
+
+    case 'adminExcluirQuiz':
+        adminDeleteQuizController();
         break;
 
     case 'adminListarCursos':

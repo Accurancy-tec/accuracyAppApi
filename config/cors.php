@@ -4,6 +4,9 @@ $origensPermitidas = [
     "https://accuracy.site.je",
     "http://accuracy.site.je",
     "https://www.accuracy.site.je",
+    // Hospedagem Locaweb
+    "https://tcc3edsmodetecgr2.websiteseguro.com",
+    "http://tcc3edsmodetecgr2.hospedagemdesites.ws",
 ];
 
 $origem = $_SERVER["HTTP_ORIGIN"] ?? "";
@@ -25,10 +28,13 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") === "OPTIONS") {
     exit;
 }
 
-// Recupera o header Authorization, que algumas hospedagens descartam
+// Recupera o header Authorization, que algumas hospedagens descartam. O .htaccess o repassa
+// como variável, que ganha um prefixo REDIRECT_ a cada redirecionamento interno do Apache.
 if (empty($_SERVER["HTTP_AUTHORIZATION"])) {
     if (!empty($_SERVER["REDIRECT_HTTP_AUTHORIZATION"])) {
         $_SERVER["HTTP_AUTHORIZATION"] = $_SERVER["REDIRECT_HTTP_AUTHORIZATION"];
+    } elseif (!empty($_SERVER["REDIRECT_REDIRECT_HTTP_AUTHORIZATION"])) {
+        $_SERVER["HTTP_AUTHORIZATION"] = $_SERVER["REDIRECT_REDIRECT_HTTP_AUTHORIZATION"];
     } elseif (function_exists("getallheaders")) {
         foreach (getallheaders() as $nome => $valor) {
             if (strtolower($nome) === "authorization") {
