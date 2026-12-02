@@ -2,3 +2,8 @@
 .env
 .phpunit.result.cache
 .phpunit.cache/
+/firebase-service-account*.json
+/firebase-adminsdk-*.json
+/*-firebase-adminsdk-*.json
+/service-account*.json
+/serviceAccountKey.json

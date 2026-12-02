@@ -80,3 +80,62 @@ function marcarNotificacoes(): void
         responderNotificacoes(500, ["success" => false, "message" => "Não foi possível atualizar as notificações."]);
     }
 }
+
+/** POST /notificacoes/registrar-dispositivo { token }: associates an FCM token with this JWT session. */
+function registrarTokenFcm(): void
+{
+    global $conexao;
+
+    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+        responderNotificacoes(405, ["success" => false, "message" => "Use POST."]);
+        return;
+    }
+
+    $idUsuario = (int) autenticar();
+    $idSessao = (int) ($GLOBALS["current_session_id"] ?? 0);
+    if ($idSessao <= 0) {
+        responderNotificacoes(401, ["success" => false, "message" => "SessÃ£o nÃ£o identificada. Entre novamente."]);
+        return;
+    }
+
+    $dados = json_decode(file_get_contents("php://input"), true) ?: [];
+    $token = trim((string) ($dados["token"] ?? ""));
+    if ($token === "" || strlen($token) < 20 || strlen($token) > 4096) {
+        responderNotificacoes(422, ["success" => false, "message" => "Token FCM invÃ¡lido."]);
+        return;
+    }
+
+    try {
+        // One installation token belongs to the currently signed-in app session only.
+        $clearPrevious = $conexao->prepare("
+            UPDATE sessao_usuario
+               SET token_fcm = NULL
+             WHERE token_fcm = :token AND id_sessao <> :session_id
+        ");
+        $clearPrevious->execute([":token" => $token, ":session_id" => $idSessao]);
+
+        $statement = $conexao->prepare("
+            UPDATE sessao_usuario
+               SET token_fcm = :token
+             WHERE id_sessao = :session_id
+               AND id_usuario = :user_id
+               AND revogado_em IS NULL
+               AND expira_em > NOW()
+        ");
+        $statement->execute([
+            ":token" => $token,
+            ":session_id" => $idSessao,
+            ":user_id" => $idUsuario,
+        ]);
+
+        if ($statement->rowCount() < 1) {
+            responderNotificacoes(404, ["success" => false, "message" => "SessÃ£o nÃ£o estÃ¡ mais ativa."]);
+            return;
+        }
+
+        responderNotificacoes(200, ["success" => true, "message" => "Dispositivo registrado para notificaÃ§Ãµes."]);
+    } catch (Throwable $erro) {
+        error_log("Erro ao registrar token FCM: " . $erro->getMessage());
+        responderNotificacoes(500, ["success" => false, "message" => "NÃ£o foi possÃ­vel registrar este dispositivo."]);
+    }
+}

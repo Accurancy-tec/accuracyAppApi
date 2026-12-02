@@ -1,10 +1,11 @@
 <?php
 
-function inserirNotificacao(PDO $conexao, int $idUsuario, string $titulo, string $mensagem, string $tipo): void
+function inserirNotificacao(PDO $conexao, int $idUsuario, string $titulo, string $mensagem, string $tipo): int
 {
     $stmt = $conexao->prepare("
         INSERT INTO notificacao (id_usuario, titulo_notificacao, mensagem_notificacao, tipo_notificacao)
         VALUES (:usuario, :titulo, :mensagem, CAST(:tipo AS tipo_notificacao_enum))
+        RETURNING id_notificacao
     ");
     $stmt->execute([
         ":usuario" => $idUsuario,
@@ -12,6 +13,7 @@ function inserirNotificacao(PDO $conexao, int $idUsuario, string $titulo, string
         ":mensagem" => mb_substr($mensagem, 0, 255, "UTF-8"),
         ":tipo" => $tipo,
     ]);
+    return (int) $stmt->fetchColumn();
 }
 
 function listarNotificacoesUsuario(PDO $conexao, int $idUsuario, int $limite): array
