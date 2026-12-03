@@ -4,6 +4,7 @@
 // metas alcançadas e respostas do suporte. Nunca interrompem a operação principal.
 
 require_once __DIR__ . "/../Repositories/NotificacaoRepository.php";
+require_once __DIR__ . "/FcmService.php";
 
 const TIPOS_NOTIFICACAO = ["Aporte", "Preço", "Notícia", "Sistema", "Aprendizado", "Meta"];
 
@@ -26,11 +27,14 @@ function notificarUsuario(PDO $conexao, int $idUsuario, string $titulo, string $
             $conexao->exec("SAVEPOINT notificacao");
         }
 
-        inserirNotificacao($conexao, $idUsuario, $titulo, $mensagem, $tipo);
+        $idNotificacao = inserirNotificacao($conexao, $idUsuario, $titulo, $mensagem, $tipo);
 
         if ($emTransacao) {
             $conexao->exec("RELEASE SAVEPOINT notificacao");
         }
+
+        // Push is best-effort: an FCM outage must never undo a purchase or another account action.
+        enviarNotificacaoFcm($conexao, $idUsuario, $idNotificacao, $titulo, $mensagem, $tipo);
     } catch (Throwable $erro) {
         if ($emTransacao) {
             $conexao->exec("ROLLBACK TO SAVEPOINT notificacao");
