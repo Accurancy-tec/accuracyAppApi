@@ -2,10 +2,6 @@
 
 // Regras do telefone (dado pessoal opcional). Funções puras, sem banco.
 
-/**
- * Telefone brasileiro com DDD, só dígitos (10 ou 11), como é guardado no banco.
- * Devolve "" quando não foi informado e null quando é inválido. Aceita o +55 na frente.
- */
 function telefoneSomenteDigitos(string $valor): ?string
 {
     $digitos = preg_replace("/\D+/", "", $valor);
@@ -25,7 +21,6 @@ function telefoneSomenteDigitos(string $valor): ?string
     return $digitos;
 }
 
-/** (11) 91234-5678 ou (11) 3123-4567 a partir dos dígitos guardados. */
 function formatarTelefone(?string $digitos): ?string
 {
     $digitos = preg_replace("/\D+/", "", (string) $digitos);

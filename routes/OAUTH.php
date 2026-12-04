@@ -1,7 +1,4 @@
 <?php
-/**
- * Define a função loginGoogle() que o routes/auth.php chama.
- */
 
 require_once __DIR__ . '/../src/Repositories/OAuthRepository.php';
 require_once __DIR__ . '/../src/Services/GoogleAuthService.php';

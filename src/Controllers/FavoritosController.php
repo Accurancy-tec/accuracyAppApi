@@ -23,7 +23,6 @@ function favoritosResponder(int $status, array $corpo): void
     echo json_encode($corpo, JSON_UNESCAPED_UNICODE);
 }
 
-/** Maps "acoes", "AÇÕES", "fii", "cripto"... to the stored category label, or null if unknown. */
 function favoritosNormalizarCategoria($valor): ?string
 {
     if (!is_string($valor)) {

@@ -85,7 +85,6 @@ class OAuthRepository
         return (string) $stmt->fetchColumn();
     }
 
-    /** O Google já confirmou esse e-mail: a conta existente passa a contar como verificada. */
     public function marcarEmailVerificado(string $idUsuario): void
     {
         $this->pdo->prepare(
@@ -93,10 +92,6 @@ class OAuthRepository
         )->execute([$idUsuario]);
     }
 
-    /**
-     * Sessão (mesma tabela do auth/login) para o refresh token do login com Google.
-     * Devolve o id da sessão, que vai no token de acesso.
-     */
     public function criarSessao(string $idUsuario, string $refreshTokenHash, string $plataforma, string $dispositivo): int
     {
         require_once __DIR__ . '/../Services/SessionService.php';
@@ -112,7 +107,6 @@ class OAuthRepository
         )->execute([$idUsuario, $provedor, $idExterno, $email]);
     }
 
-    /** Dados que o site guarda em localStorage["usuario"]. */
     public function buscarDadosUsuario(string $idUsuario): ?array
     {
         $sql = sprintf(

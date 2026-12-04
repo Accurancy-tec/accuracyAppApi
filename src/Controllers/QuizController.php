@@ -12,7 +12,6 @@ function sendQuizResponse(int $status, array $body): never
     exit;
 }
 
-/** GET cursos/quiz?id_trilha=N: questions of the trail and the answers of the user. */
 function quizQuestionsController(): void
 {
     global $conexao;
@@ -45,7 +44,6 @@ function quizQuestionsController(): void
     ]);
 }
 
-/** POST cursos/responder-quiz {question_id, option}: saves the answer and reveals the correct option. */
 function answerQuizController(): void
 {
     global $conexao;

@@ -13,7 +13,6 @@ function criptoSimboloValido(string $simbolo): bool
     return preg_match(CRIPTO_PADRAO_MOEDA, $simbolo) === 1;
 }
 
-/** Quotes a list of coins. Returns a map SYMBOL => coin item; coins brapi rejects are skipped. */
 function criptoBuscarCotacoes(array $simbolos): array
 {
     $simbolos = array_values(array_filter($simbolos, 'criptoSimboloValido'));
@@ -201,7 +200,6 @@ function getCryptoQuote(): void
     );
 }
 
-/** Keeps only valid candles (positive close), sorted by date. */
 function criptoPontosHistorico(array $moeda): array
 {
     $pontos = $moeda['historicalDataPrice'] ?? [];

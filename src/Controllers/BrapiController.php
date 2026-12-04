@@ -4,12 +4,9 @@ require_once __DIR__ . "/../../config/cors.php";
 require_once __DIR__ . "/../Middleware/Authentication.php";
 require_once __DIR__ . "/../../database/conexao.php";
 
-/** Seconds a successful brapi response is reused (protects the free plan rate limit). */
 const BRAPI_CACHE_TTL = 45;
-/** Seconds an old cached response may still be served when brapi answers HTTP 429. */
 const BRAPI_CACHE_STALE_MAX = 21600;
 
-/** Cache file for one request. The key uses only endpoint and query: never the token. */
 function brapiCacheFile(string $endpoint, array $query): string
 {
     $dir = rtrim(sys_get_temp_dir(), "/\\") . DIRECTORY_SEPARATOR . "accurancy_brapi_cache";
@@ -20,7 +17,6 @@ function brapiCacheFile(string $endpoint, array $query): string
     return $dir . DIRECTORY_SEPARATOR . sha1($endpoint . "?" . http_build_query($query)) . ".json";
 }
 
-/** Returns the cached body when it is younger than $maxAge seconds, otherwise null. */
 function brapiCacheLer(string $arquivo, int $maxAge): ?string
 {
     if (!is_file($arquivo)) {
@@ -41,7 +37,6 @@ function brapiCacheGravar(string $arquivo, string $body): void
 }
 
 if (!function_exists("brapiHttpGet")) {
-    /** Single HTTP GET against brapi. Returns body (or false), status, cURL error and Retry-After seconds. */
     function brapiHttpGet(string $url, string $token): array
     {
         $retryAfter = 0;
@@ -592,10 +587,6 @@ function listarAtivosInternacionais(): void
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
-/**
- * Lista de FIIs sem o plano Pro: usa quote/list (subType=fii). Mantem o mesmo formato de
- * resposta de listarFiis(); os campos detalhados (segmento, P/VP, DY...) ficam nulos.
- */
 function listarFiisPadrao(int $page, int $limit, string $search, string $sortBy, string $sortOrder): void
 {
     $mapaOrdenacao = [
@@ -1021,10 +1012,6 @@ function getFiiQuote(): void
     echo $resultado['body'];
 }
 
-/**
- * Historico diario de um FII pelo endpoint padrao (v2/stocks/historical), sem plano Pro.
- * Retorna o mesmo formato de historicoFiis() ou null se a brapi recusar.
- */
 function historicoFiisPadrao(string $symbol, string $range): ?array
 {
     $rangeBusca = $range === '1d' ? '7d' : $range;
@@ -1169,10 +1156,6 @@ function historicoFiis(): void
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
-/**
- * Curva de vencimentos de um ativo (ex.: WIN, DI1) com a cotacao do ultimo pregao.
- * Cache de 10 min em arquivo temporario. Retorna null se a brapi falhar.
- */
 function futurosCurvaDoAtivo(string $ativo): ?array
 {
     $arquivo = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'accuracy_futuros_' . $ativo . '.json';
@@ -1197,10 +1180,6 @@ function futurosCurvaDoAtivo(string $ativo): ?array
     return $contratos;
 }
 
-/**
- * Lista padrao de futuros: so contratos COM cotacao dos ativos principais, no mesmo formato
- * da resposta de v2/futures/list (chaves "futures" e "pagination").
- */
 function futurosPrincipaisComoLista(int $page, int $limit, string $sortBy, string $sortOrder, string $segment): ?array
 {
     $ativos = [

@@ -56,7 +56,6 @@ function contarNotificacoesNaoLidas(PDO $conexao, int $idUsuario): int
     return (int) $stmt->fetchColumn();
 }
 
-/** Marca uma notificação (ou todas, quando $idNotificacao é null) como lida. Devolve quantas mudaram. */
 function marcarNotificacoesLidas(PDO $conexao, int $idUsuario, ?int $idNotificacao): int
 {
     $sql = "UPDATE notificacao SET lida_notificacao = TRUE
@@ -74,7 +73,6 @@ function marcarNotificacoesLidas(PDO $conexao, int $idUsuario, ?int $idNotificac
     return $stmt->rowCount();
 }
 
-/** Carteiras com meta alcançada que ainda não geraram aviso; marca a data para não repetir. */
 function registrarMetaAtingida(PDO $conexao, int $idCarteira): bool
 {
     $stmt = $conexao->prepare("

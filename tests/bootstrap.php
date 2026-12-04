@@ -2,12 +2,6 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-/**
- * Conexão para os testes de integração.
- *
- * Só conecta quando DB_HOST aponta para um banco local (ex.: o Postgres do Docker),
- * para que os testes nunca gravem dados no banco de produção configurado no .env.
- */
 function conexaoBancoDeTeste(): ?PDO
 {
     $host = getenv('DB_HOST') ?: '';

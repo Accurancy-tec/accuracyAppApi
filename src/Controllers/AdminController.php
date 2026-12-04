@@ -1,15 +1,5 @@
 <?php
 
-/**
- * Área do administrador (arquivo novo, nada existente foi alterado).
- *
- * - loginUnico(): o mesmo formulário entra como administrador OU como usuário.
- * - admin*():     ações do painel. Todas exigem token de administrador.
- *
- * O token do adm usa o campo "adm" (e iss diferente), então NÃO serve nas rotas
- * de usuário e o token de usuário NÃO serve aqui. O nível de acesso (Editor/Master)
- * é conferido no banco a cada chamada.
- */
 
 require_once __DIR__ . "/AuthController.php";   // carrega conexão, JWT e loginSite()
 require_once __DIR__ . "/../Services/CourseTrailService.php";
@@ -19,7 +9,6 @@ use Firebase\JWT\Key;
 
 const ADMIN_ISS = "accuracy-admin-api";
 
-/* ===================== utilitários ===================== */
 
 function adminResponder(int $status, array $corpo): void
 {
@@ -91,7 +80,6 @@ function adminAutenticar(bool $soMaster = false): array
     return $admin;
 }
 
-/* ===================== login único ===================== */
 
 // POST /auth/loginUnico
 // Administrador -> devolve token de adm. Qualquer outro caso -> loginSite() normal.
@@ -160,7 +148,6 @@ function loginUnico()
     loginSite();
 }
 
-/* ===================== usuários ===================== */
 
 // POST /auth/adminListarUsuarios
 function adminListarUsuarios()
@@ -292,7 +279,6 @@ function adminDeletarUsuario()
     adminResponder(200, ["success" => true, "message" => "Usuário excluído."]);
 }
 
-/* ===================== administradores ===================== */
 
 // POST /auth/adminListarAdmins
 function adminListarAdmins()
@@ -354,7 +340,6 @@ function adminCriarAdmin()
     adminResponder(201, ["success" => true, "message" => "Administrador criado."]);
 }
 
-/* ===================== utilidades de enum / URL ===================== */
 
 // Nome do tipo enum de uma coluna (ex.: curso.categoria_curso)
 function adminTipoEnum(string $tabela, string $coluna): string
@@ -398,7 +383,6 @@ function adminUrlOk($u): bool
         && filter_var($u, FILTER_VALIDATE_URL) !== false;
 }
 
-/* ===================== cursos / vídeos ===================== */
 
 // POST /auth/adminOpcoesCurso
 function adminOpcoesCurso()
@@ -610,9 +594,7 @@ function adminExcluirCurso()
     adminResponder(200, ["success" => true, "message" => "Curso excluído."]);
 }
 
-/* ===================== perguntas dos usuários ===================== */
 
-// ---- lado do administrador ----
 
 // POST /auth/adminListarPerguntas   corpo: filtro = pendentes | respondidas | todas
 function adminListarPerguntas()
@@ -706,7 +688,6 @@ function adminExcluirPergunta()
     adminResponder(200, ["success" => true, "message" => "Pergunta excluída."]);
 }
 
-// ---- lado do usuário (token normal de usuário) ----
 
 function perguntaUsuarioId(): int
 {

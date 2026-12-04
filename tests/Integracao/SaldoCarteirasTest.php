@@ -7,10 +7,6 @@ require_once __DIR__ . '/../../src/Repositories/AporteRepository.php';
 require_once __DIR__ . '/../../src/Repositories/AtivoRepository.php';
 require_once __DIR__ . '/../../src/Repositories/PosicaoRepository.php';
 
-/**
- * Regras de saldo que dependem do banco (trigger atualizar_saldo_usuario + estorno na exclusão).
- * Roda só com DB_HOST local; precisa do banco com o saldo próprio da carteira simulada (capital_simulado_carteira e o trigger de saldo atualizado).
- */
 final class SaldoCarteirasTest extends TestCase
 {
     private PDO $conexao;

@@ -67,10 +67,6 @@ function autenticar()
     }
 }
 
-/**
- * Confere a sessão do token. Se o banco falhar, não derruba o usuário: o token continua
- * valendo até expirar (15 minutos), como antes desta conferência existir.
- */
 function isTokenSessionActive(int $idSessao, int $idUsuario): bool
 {
     $conexao = $GLOBALS["conexao"] ?? null;
@@ -86,7 +82,6 @@ function isTokenSessionActive(int $idSessao, int $idUsuario): bool
     }
 }
 
-/** Token de acesso (15 minutos). Com $idSessao, o token fica ligado ao aparelho que fez login. */
 function criarToken($idUsuario, ?int $idSessao = null)
 {
     $payload = [

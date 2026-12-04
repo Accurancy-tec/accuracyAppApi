@@ -23,7 +23,6 @@ const NOTICIAS_CATEGORIAS_IGNORADAS = ["branded", "patrocinado", "publieditorial
 // Os feeds gerais misturam esporte e política: só entra o que fala de dinheiro e mercado.
 const NOTICIAS_ASSUNTOS_FINANCEIROS = '/\b(mercados?|econom\w*|invest\w*|ibovespa|bolsas?|a[cç][oõ]es|d[oó]lar|c[aâ]mbio|juros|selic|infla[cç][aã]o|ipca|renda fixa|tesouro|fiis?|fundos?|cripto\w*|bitcoin|dividend\w*|bancos?|cr[eé]dito|fiscal|pib|wall street|nasdaq|b3|finan[cç]\w*|poupan[cç]a|cdbs?|tarifa\w*|impostos?|lucros?|balan[cç]o|copom|commodit\w*|minicontratos?|trader)\b/iu';
 
-/** Feeds configurados: NOTICIAS_FEEDS="Fonte|https://...;Outra|https://..." substitui os padrões. */
 function noticiasFeedsConfigurados(): array
 {
     $configuracao = trim((string) (getenv("NOTICIAS_FEEDS") ?: ($_ENV["NOTICIAS_FEEDS"] ?? "")));
@@ -50,7 +49,6 @@ function noticiaUrlSegura($url): ?string
     return preg_match('#^https?://[^\s"<>]+$#i', $url) === 1 ? $url : null;
 }
 
-/** Texto puro de um trecho HTML do feed, limitado a $limite caracteres. */
 function noticiaTextoLimpo(string $html, int $limite): string
 {
     $texto = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, "UTF-8");
@@ -67,7 +65,6 @@ function noticiaTextoLimpo(string $html, int $limite): string
     return rtrim($ultimoEspaco ? mb_substr($cortado, 0, $ultimoEspaco, "UTF-8") : $cortado, " ,.;:") . "…";
 }
 
-/** Primeira imagem do item: media:content, media:thumbnail, enclosure ou a primeira <img>. */
 function noticiaImagemDoItem(SimpleXMLElement $item, string $descricao, string $conteudo): ?string
 {
     $media = $item->children("http://search.yahoo.com/mrss/");
@@ -103,7 +100,6 @@ function noticiaImagemDoItem(SimpleXMLElement $item, string $descricao, string $
     return null;
 }
 
-/** Converte um feed RSS 2.0 na lista de notícias usada pela API. */
 function interpretarFeedRss(string $xml, string $fonte, int $limite = NOTICIAS_POR_FONTE): array
 {
     $anterior = libxml_use_internal_errors(true);
@@ -188,7 +184,6 @@ function noticiasArquivoCache(): string
     return rtrim(sys_get_temp_dir(), "/\\") . DIRECTORY_SEPARATOR . "accurancy_noticias_rss.json";
 }
 
-/** Notícias dos portais, renovadas a cada 20 minutos; se os portais falharem, usa a última cópia. */
 function noticiasExternas(): array
 {
     $arquivo = noticiasArquivoCache();
@@ -219,7 +214,6 @@ function noticiasExternas(): array
     return $noticias;
 }
 
-/** Joins news lists: most recent first, without repeated titles. */
 function combinarNoticias(array $internas, array $externas, int $limite): array
 {
     $todas = array_merge($internas, $externas);

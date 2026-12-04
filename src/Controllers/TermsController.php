@@ -12,7 +12,6 @@ function sendTermsResponse(int $status, array $body): never
     exit;
 }
 
-/** POST auth/termos: whether the user still has to accept the current terms. */
 function termsStatusController(): void
 {
     global $conexao;
@@ -26,7 +25,6 @@ function termsStatusController(): void
     }
 }
 
-/** POST auth/aceitar-termos */
 function acceptTermsController(): void
 {
     global $conexao;

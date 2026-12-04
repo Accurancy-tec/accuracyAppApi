@@ -26,13 +26,11 @@ const ASSISTANT_CATEGORY_TRAIL = [
     "Cripto" => "Cripto",
 ];
 
-/** Picks one of several wordings; the seed changes once a day, not on every reload. */
 function assistantVary(array $options, int $seed): string
 {
     return $options[$seed % count($options)];
 }
 
-/** Asset and category weights. HHI = sum of the squared shares (1 = everything in one place). */
 function assistantComposition(array $assets): array
 {
     $total = array_sum(array_column($assets, "valor_atual"));
@@ -68,7 +66,6 @@ function assistantComposition(array $assets): array
     ];
 }
 
-/** Score from 0 to 100: half from the split between categories, half from the split between assets. */
 function assistantDiversification(array $composition, string $basis): array
 {
     if ($composition["asset_hhi"] === null) {
@@ -81,7 +78,6 @@ function assistantDiversification(array $composition, string $basis): array
     return ["score" => $score, "label" => $label, "basis" => $basis];
 }
 
-/** Weighted category risk: all fixed income = 1, half fixed income and half stocks = 2.5, all stocks = 4. */
 function assistantRisk(array $composition): array
 {
     if (!$composition["categories"]) {
@@ -97,7 +93,6 @@ function assistantRisk(array $composition): array
     return ["level" => round($average, 1), "label" => $label];
 }
 
-/** Completed lessons per course trail, keyed by the lowercase trail title. */
 function assistantTrailProgress(PDO $connection, int $userId): array
 {
     try {
@@ -129,7 +124,6 @@ function assistantTrailProgress(PDO $connection, int $userId): array
     return $trails;
 }
 
-/** Up to two unfinished trails to study now, each with the reason. */
 function assistantRecommendations(array $trails, array $composition, int $operations, bool $hasSimulation): array
 {
     $unfinished = static function (string $title) use ($trails): ?array {
@@ -271,10 +265,6 @@ function assistantHabitsText(int $operations, int $days, ?float $idleCashPercent
     return trim($text);
 }
 
-/**
- * Full analysis from the report, every asset held (simbolo, categoria, simulada, valor_atual,
- * rentabilidade_percentual) and the economic indicators (selic and cdi, % a year).
- */
 function assistantAnalyze(PDO $connection, int $userId, array $report, array $assets, array $indicators): array
 {
     $real = $report["real"];

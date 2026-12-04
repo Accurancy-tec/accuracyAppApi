@@ -759,7 +759,6 @@ function perfilObter()
     perfilResponder(200, ["success" => true, "user" => perfilParaResposta($conexao, $usuario, $id)]);
 }
 
-/** Dados do perfil como o site e o app exibem, com o telefone formatado. */
 function perfilParaResposta(PDO $conexao, array $usuario, $id): array
 {
     $usuario["email_verificado_usuario"] = perfilVerdadeiro($usuario["email_verificado_usuario"] ?? false);

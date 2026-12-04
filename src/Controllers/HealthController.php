@@ -1,9 +1,5 @@
 <?php
 
-/**
- * GET saude: public check of the hosting, with no secrets and no error details: the PHP version,
- * the PostgreSQL driver and whether the database answers. HTTP 503 when something is missing.
- */
 function healthController(): void
 {
     $hasDriver = extension_loaded("pdo_pgsql");
@@ -18,7 +14,6 @@ function healthController(): void
     ]);
 }
 
-/** Short connection with the same settings as database/conexao.php, running SELECT 1. */
 function isDatabaseReachable(): bool
 {
     try {

@@ -97,10 +97,6 @@ class GoogleAuthController
         ]);
     }
 
-    /**
-     * Mesmo JWT do auth/loginSite (criarToken está em Middleware/Authentication.php),
-     * então o token do Google é idêntico ao do login normal.
-     */
     private function gerarToken(array $usuario, int $idSessao): string
     {
         require_once __DIR__ . '/../Middleware/Authentication.php';

@@ -10,7 +10,6 @@ final class QuizValidationException extends InvalidArgumentException
 {
 }
 
-/** Normalizes a question sent by the admin; throws QuizValidationException with the message to show. */
 function validateQuizQuestion(array $body): array
 {
     $trailId = filter_var($body["trail_id"] ?? null, FILTER_VALIDATE_INT);
@@ -53,7 +52,6 @@ function validateQuizQuestion(array $body): array
     ];
 }
 
-/** Questions of a trail with the answer of the user (correct option only for answered ones). */
 function listQuizForUser(PDO $connection, int $trailId, int $userId): array
 {
     $statement = $connection->prepare("
@@ -83,7 +81,6 @@ function listQuizForUser(PDO $connection, int $trailId, int $userId): array
     return $questions;
 }
 
-/** Saves (or replaces) the answer of the user. Returns null when the question does not exist. */
 function answerQuizQuestion(PDO $connection, int $userId, int $questionId, int $chosenOption): ?array
 {
     $statement = $connection->prepare("SELECT options, correct_option, explanation FROM quiz_question WHERE question_id = :question_id");
@@ -116,7 +113,6 @@ function answerQuizQuestion(PDO $connection, int $userId, int $questionId, int $
     ];
 }
 
-/** Every question of a trail, with the correct option and how many users answered (admin). */
 function listQuizForAdmin(PDO $connection, int $trailId): array
 {
     $statement = $connection->prepare("
