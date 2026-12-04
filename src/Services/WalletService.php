@@ -8,7 +8,6 @@ require_once __DIR__ . "/PatrimonioService.php";
 const WALLET_NAME_MAX_LENGTH = 60;
 const WALLET_DELETION_SALE_NOTE = "Venda automática ao excluir a carteira";
 
-/** A business rule prevents the deletion; the message is shown to the user. */
 final class WalletDeletionBlockedException extends RuntimeException
 {
 }
@@ -23,7 +22,6 @@ function isValidWalletName(string $name): bool
     return $name !== "" && mb_strlen($name, "UTF-8") <= WALLET_NAME_MAX_LENGTH;
 }
 
-/** Returns false when the wallet does not exist, belongs to someone else or was deleted. */
 function renameWallet(PDO $connection, int $userId, int $walletId, string $name): bool
 {
     $statement = $connection->prepare("
@@ -35,12 +33,6 @@ function renameWallet(PDO $connection, int $userId, int $walletId, string $name)
     return $statement->rowCount() > 0;
 }
 
-/**
- * Sells every open position at the current price and hides the wallet. Its operations stay in the
- * history. A real wallet with fixed income is kept: the bonds cannot be redeemed before maturity.
- *
- * Returns ["sold" => number of assets sold, "amount" => total of the sales].
- */
 function deleteWalletSellingPositions(PDO $connection, int $userId, int $walletId): array
 {
     $netWorth = montarPatrimonioUsuario($connection, $userId, ["id_carteira" => $walletId]);

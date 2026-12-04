@@ -13,7 +13,6 @@ function formatarReais(float $valor): string
     return "R$ " . number_format($valor, 2, ",", ".");
 }
 
-/** Grava a notificação; uma falha aqui só fica no log (dentro de transação usa SAVEPOINT). */
 function notificarUsuario(PDO $conexao, int $idUsuario, string $titulo, string $mensagem, string $tipo = "Sistema"): void
 {
     if (!in_array($tipo, TIPOS_NOTIFICACAO, true)) {
@@ -43,7 +42,6 @@ function notificarUsuario(PDO $conexao, int $idUsuario, string $titulo, string $
     }
 }
 
-/** Texto do aviso de uma operação registrada (compra, venda, dividendo ou aplicação em renda fixa). */
 function notificarOperacao(PDO $conexao, int $idUsuario, string $tipoAporte, array $ativo, float $quantidade, float $valor, string $nomeCarteira): void
 {
     $simbolo = $ativo["simbolo"];
@@ -66,7 +64,6 @@ function notificarOperacao(PDO $conexao, int $idUsuario, string $tipoAporte, arr
     notificarUsuario($conexao, $idUsuario, $titulo, $mensagem, "Aporte");
 }
 
-/** Aviso de um aporte recorrente feito pela automação diária (várias parcelas quando havia atraso). */
 function notificarAporteRecorrente(PDO $conexao, int $idUsuario, string $simbolo, int $vezes, float $valor, string $nomeCarteira): void
 {
     if ($vezes <= 0) {
@@ -80,10 +77,6 @@ function notificarAporteRecorrente(PDO $conexao, int $idUsuario, string $simbolo
     notificarUsuario($conexao, $idUsuario, "Aporte recorrente realizado", $mensagem, "Aporte");
 }
 
-/**
- * Avisa uma única vez quando o patrimônio de uma carteira alcança a meta definida.
- * Recebe as carteiras já consolidadas pelo PatrimonioService.
- */
 function verificarMetasAlcancadas(PDO $conexao, int $idUsuario, array $carteiras): void
 {
     foreach ($carteiras as $carteira) {

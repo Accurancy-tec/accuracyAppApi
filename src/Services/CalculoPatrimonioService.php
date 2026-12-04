@@ -5,10 +5,6 @@
 
 const CATEGORIAS_COM_COTACAO_DE_MERCADO = ["Ações", "FIIs", "Internacional"];
 
-/**
- * Taxa anual efetiva (em fração, 0.12 = 12% a.a.) de uma aplicação de renda fixa.
- * Pós-fixados usam o indicador atual; sem ele devolve null (o valor fica no custo).
- */
 function taxaAnualRendaFixa(string $indexador, float $taxaContratada, array $indicadores): ?float
 {
     switch (strtoupper(trim($indexador))) {
@@ -36,10 +32,6 @@ function taxaAnualRendaFixa(string $indexador, float $taxaContratada, array $ind
     }
 }
 
-/**
- * Valor estimado de uma aplicação em renda fixa na data informada: juros compostos
- * por dias corridos (base 365), parando de render no vencimento.
- */
 function valorAtualRendaFixa(
     float $valorAplicado,
     string $dataAplicacao,
@@ -114,13 +106,6 @@ function calcularResultadoRealizado(array $operacoes): array
     return $resultado;
 }
 
-/**
- * Consolida uma carteira a partir das posições já precificadas (preco_atual preenchido).
- *
- * Real     -> patrimônio = valor de mercado das posições (o dinheiro livre é o saldo geral)
- * Simulada -> patrimônio = posições + saldo livre da própria simulação; a rentabilidade
- *             da simulação compara esse patrimônio com o capital fictício colocado nela.
- */
 function consolidarCarteira(array $carteira, array $posicoes, array $realizado = []): array
 {
     $simulada = ($carteira["tipo_carteira"] ?? "") === "Simulada";
@@ -209,7 +194,6 @@ function consolidarCarteira(array $carteira, array $posicoes, array $realizado =
     return $consolidada;
 }
 
-/** Soma o valor de mercado por categoria de ativo e devolve a participação de cada uma. */
 function distribuicaoPorCategoria(array $carteiras): array
 {
     $porCategoria = [];
@@ -240,7 +224,6 @@ function distribuicaoPorCategoria(array $carteiras): array
     return $distribuicao;
 }
 
-/** Totais das carteiras reais (somadas ao saldo geral) e das simuladas (separadas). */
 function resumirCarteiras(array $carteiras, float $saldoGeral): array
 {
     $real = ["valor_mercado" => 0.0, "total_investido" => 0.0, "resultado_vendas" => 0.0, "dividendos" => 0.0, "quantidade" => 0];

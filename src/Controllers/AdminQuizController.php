@@ -3,7 +3,6 @@
 require_once __DIR__ . "/AdminController.php";
 require_once __DIR__ . "/../Services/QuizService.php";
 
-/** POST auth/adminListarQuiz {trail_id} */
 function adminListQuizController(): void
 {
     global $conexao;
@@ -16,7 +15,6 @@ function adminListQuizController(): void
     adminResponder(200, ["success" => true, "questions" => listQuizForAdmin($conexao, $trailId)]);
 }
 
-/** POST auth/adminCriarQuiz {trail_id, question, options[], correct_option, explanation} */
 function adminCreateQuizController(): void
 {
     global $conexao;
@@ -35,7 +33,6 @@ function adminCreateQuizController(): void
     adminResponder(201, ["success" => true, "message" => "Pergunta adicionada ao quiz."]);
 }
 
-/** POST auth/adminExcluirQuiz {question_id} */
 function adminDeleteQuizController(): void
 {
     global $conexao;

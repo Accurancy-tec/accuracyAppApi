@@ -174,15 +174,6 @@ function updateAporteRecorrente(PDO $conexao, $proximaExecucao, $idAporteRecorre
 
 }
 
-/**
- * Exclui um aporte desfazendo o efeito dele:
- *  - a posição do ativo é recalculada com as operações que sobraram;
- *  - o dinheiro volta (compra) ou sai (venda/dividendo) do saldo de onde veio:
- *    saldo geral nas carteiras reais, saldo da simulação nas simuladas.
- *
- * Bloqueia exclusões que deixariam a carteira inconsistente (compra já vendida,
- * ou venda cujo dinheiro já foi gasto).
- */
 function excluirAporteRepository(PDO $conexao, $idAporte, $idUsuario)
 {
     try {
@@ -242,7 +233,6 @@ function excluirAporteRepository(PDO $conexao, $idAporte, $idUsuario)
     }
 }
 
-/** Devolve ao saldo o valor de uma compra excluída, ou retira o valor de uma venda/dividendo excluído. */
 function estornarSaldoDoAporte(PDO $conexao, int $idUsuario, int $idCarteira, string $tipoCarteira, string $tipoAporte, string $valor): void
 {
     $compra = $tipoAporte === "Compra";
@@ -272,7 +262,6 @@ function estornarSaldoDoAporte(PDO $conexao, int $idUsuario, int $idCarteira, st
     }
 }
 
-/** Operações de um ativo na carteira em ordem cronológica (opcionalmente ignorando um aporte). */
 function operacoesDoAtivoNaCarteira(PDO $conexao, int $idCarteira, int $idAtivo, ?int $ignorarAporte = null): array
 {
     $stmt = $conexao->prepare("
@@ -291,11 +280,6 @@ function operacoesDoAtivoNaCarteira(PDO $conexao, int $idCarteira, int $idAtivo,
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-/**
- * Refaz a posição a partir das operações: compras somam quantidade e custo (preço médio
- * ponderado) e vendas tiram quantidade pelo preço médio. Devolve null se alguma venda
- * ficar maior que a quantidade disponível naquele momento.
- */
 function calcularPosicaoPorOperacoes(array $operacoes): ?array
 {
     $quantidade = 0.0;

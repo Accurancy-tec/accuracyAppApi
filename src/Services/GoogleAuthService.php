@@ -6,10 +6,6 @@ use Google\Client;
 
 class GoogleAuthService
 {
-    /**
-     * Valida o id_token recebido do site/app.
-     * Retorna ['sub', 'email', 'nome'] ou null se o token for inválido.
-     */
     public function validarIdToken(string $idToken): ?array
     {
         foreach ($this->clientIds() as $clientId) {
@@ -34,7 +30,6 @@ class GoogleAuthService
         return null;
     }
 
-    /** IDs de cliente aceitos (site e, no futuro, app). */
     private function clientIds(): array
     {
         return array_values(array_filter([

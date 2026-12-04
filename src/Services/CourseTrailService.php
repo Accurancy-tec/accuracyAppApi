@@ -2,7 +2,6 @@
 
 // Users watch courses inside trails; a course belongs to the trail whose title matches its category.
 
-/** Puts the course at the end of the trail of its category, leaving any other trail. */
 function placeCourseInCategoryTrail(PDO $connection, int $courseId): void
 {
     $connection->prepare("
@@ -25,7 +24,6 @@ function placeCourseInCategoryTrail(PDO $connection, int $courseId): void
     ")->execute([":course_id" => $courseId]);
 }
 
-/** Removes the course from every trail (the progress of its lessons goes with it). */
 function removeCourseFromTrails(PDO $connection, int $courseId): void
 {
     $connection->prepare("DELETE FROM atividade WHERE id_curso = :course_id")->execute([":course_id" => $courseId]);

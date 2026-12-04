@@ -27,7 +27,6 @@ function lerCorpoJson(): array
     return is_array($dados) ? $dados : [];
 }
 
-/** Valor monetário positivo com até 2 casas ("1500", "1500.5", 1500.55). Devolve null se inválido. */
 function valorMonetarioValido($valor): ?float
 {
     $texto = trim((string) $valor);

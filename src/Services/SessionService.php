@@ -7,7 +7,6 @@ const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_LAST_USE_INTERVAL_MIN = 5;
 const SESSION_PLATFORMS = ["Android", "Site"];
 
-/** Short, safe name shown in the connected devices list. */
 function sessionDeviceName(?string $informed, string $platform, string $userAgent = ""): string
 {
     $name = trim(preg_replace('/[^\p{L}\p{N} .,·()_\/+-]/u', '', (string) $informed));
@@ -21,7 +20,6 @@ function sessionDeviceName(?string $informed, string $platform, string $userAgen
     return "Celular Android";
 }
 
-/** "Chrome no Windows", "Safari no iPhone"... from the User-Agent. */
 function sessionBrowserName(string $userAgent): string
 {
     $browsers = [
@@ -48,7 +46,6 @@ function sessionBrowserName(string $userAgent): string
     return $browser;
 }
 
-/** Creates the login session and returns its id (the access token carries it as "sid"). */
 function createSession(PDO $connection, int $userId, string $refreshTokenHash, string $platform, string $device): int
 {
     $statement = $connection->prepare("
@@ -66,7 +63,6 @@ function createSession(PDO $connection, int $userId, string $refreshTokenHash, s
     return (int) $statement->fetchColumn();
 }
 
-/** Whether the session of the token is still valid; also records the last use (at most every 5 minutes). */
 function isSessionActive(PDO $connection, int $sessionId, int $userId): bool
 {
     $statement = $connection->prepare("
@@ -88,7 +84,6 @@ function isSessionActive(PDO $connection, int $sessionId, int $userId): bool
     return true;
 }
 
-/** Devices with an open session, most recently used first. */
 function listActiveSessions(PDO $connection, int $userId): array
 {
     $statement = $connection->prepare("
@@ -118,7 +113,6 @@ function endSession(PDO $connection, int $userId, int $sessionId): bool
     return $statement->rowCount() > 0;
 }
 
-/** Logout: ends the session that owns this refresh token (the database keeps only its hash). */
 function endSessionByRefreshToken(PDO $connection, string $refreshTokenHash): bool
 {
     $statement = $connection->prepare("
@@ -129,7 +123,6 @@ function endSessionByRefreshToken(PDO $connection, string $refreshTokenHash): bo
     return $statement->rowCount() > 0;
 }
 
-/** Ends every session of the user; with $keepSessionId, the current device stays signed in. */
 function endAllSessions(PDO $connection, int $userId, ?int $keepSessionId): int
 {
     $statement = $connection->prepare("

@@ -81,7 +81,6 @@ function marcarNotificacoes(): void
     }
 }
 
-/** POST /notificacoes/registrar-dispositivo { token }: associates an FCM token with this JWT session. */
 function registrarTokenFcm(): void
 {
     global $conexao;

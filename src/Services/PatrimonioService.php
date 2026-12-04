@@ -14,13 +14,11 @@ require_once __DIR__ . "/../Controllers/AutomacaoController.php";
 
 const PATRIMONIO_LOTE_COTACOES = 10;
 
-/** Tickers da B3 (ações, FIIs, BDRs e ETFs): 4 letras seguidas de 1 ou 2 dígitos, com F opcional. */
 function simboloNegociadoNaB3(string $simbolo): bool
 {
     return preg_match('/^[A-Z0-9]{4}\d{1,2}F?$/', $simbolo) === 1;
 }
 
-/** Lê o preço de um item da brapi (o formato muda entre /quote e /v2/stocks/quote). */
 function precoDoItemBrapi(array $item): ?float
 {
     $dados = isset($item["data"]) && is_array($item["data"]) ? $item["data"] : $item;
@@ -29,7 +27,6 @@ function precoDoItemBrapi(array $item): ?float
     return is_numeric($preco) && (float) $preco > 0 ? (float) $preco : null;
 }
 
-/** Cotações atuais de ações, FIIs e BDRs. Devolve [SIMBOLO => preço]; quem falhar fica de fora. */
 function cotacoesAtuaisB3(array $simbolos): array
 {
     $simbolos = array_values(array_unique(array_filter($simbolos, "simboloNegociadoNaB3")));
@@ -72,7 +69,6 @@ function cotacoesAtuaisB3(array $simbolos): array
     return $precos;
 }
 
-/** Moedas estrangeiras (a categoria Internacional também guarda USD, EUR...): preço em reais. */
 function cotacoesAtuaisMoedas(array $codigos): array
 {
     $precos = [];
@@ -130,10 +126,6 @@ function valoresAtuaisRendaFixa(array $aplicacoes, string $hoje): array
     return $valores;
 }
 
-/**
- * Define preco_atual e origem_preco de cada posição.
- * Ordem: cotação ao vivo -> rendimento estimado (renda fixa) -> último fechamento -> preço médio.
- */
 function precificarPosicoes(PDO $conexao, int $idUsuario, ?int $idCarteira, array $posicoes, bool $cotacaoAoVivo): array
 {
     $simbolosB3 = [];
@@ -190,12 +182,6 @@ function precificarPosicoes(PDO $conexao, int $idUsuario, ?int $idCarteira, arra
     return $posicoes;
 }
 
-/**
- * Patrimônio completo do usuário (ou de uma carteira dele).
- *
- * Opções: id_carteira (int|null), cotacao_ao_vivo (bool, padrão true; o cron usa false
- * para trabalhar só com os fechamentos já gravados).
- */
 function montarPatrimonioUsuario(PDO $conexao, int $idUsuario, array $opcoes = []): array
 {
     $idCarteira = isset($opcoes["id_carteira"]) ? (int) $opcoes["id_carteira"] : null;

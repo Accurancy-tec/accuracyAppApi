@@ -33,7 +33,6 @@ function contarFavoritosRepository(PDO $conexao, int $id_usuario): int
     return (int) $stmt->fetchColumn();
 }
 
-/** Idempotent insert. Returns true when a new row was created, false when it already existed. */
 function adicionarFavoritoRepository(PDO $conexao, int $id_usuario, string $simbolo, string $nome, string $categoria): bool
 {
     $stmt = $conexao->prepare(
@@ -50,7 +49,6 @@ function adicionarFavoritoRepository(PDO $conexao, int $id_usuario, string $simb
     return $stmt->rowCount() === 1;
 }
 
-/** Idempotent delete. Returns true when a row was removed. */
 function removerFavoritoRepository(PDO $conexao, int $id_usuario, string $simbolo, string $categoria): bool
 {
     $stmt = $conexao->prepare(

@@ -22,14 +22,6 @@ function periodoGraficoEmMeses($periodo)
     }
 }
 
-/**
- * GET /vico/evolucao-carteira?periodo=1M|6M|1A[&id_carteira=][&tipo=Real|Simulada|todas]
- *
- * Valor diário das posições (quantidade do dia x último fechamento conhecido).
- * Sem carteira, considera as carteiras reais (as simuladas não entram no patrimônio).
- * Em uma carteira simulada, soma também o dinheiro livre da simulação em cada dia,
- * reconstruído a partir do saldo atual e das movimentações posteriores.
- */
 function evolucaoCarteira()
 {
     global $conexao;
@@ -163,10 +155,6 @@ function evolucaoCarteira()
     }
 }
 
-/**
- * Dinheiro livre de uma carteira simulada no fim de cada dia: parte do saldo de hoje
- * e desfaz as movimentações feitas depois daquele dia (depósitos, compras, vendas e dividendos).
- */
 function caixaDiarioDaSimulacao(PDO $conexao, int $idCarteira, float $saldoAtual, array $dias): array
 {
     $stmt = $conexao->prepare("

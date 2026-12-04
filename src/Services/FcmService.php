@@ -2,7 +2,6 @@
 
 require_once __DIR__ . "/../../vendor/autoload.php";
 
-/** Builds a data-only Android FCM message. All data values must be strings. */
 function montarMensagemFcm(string $token, int $idNotificacao, string $titulo, string $mensagem, string $tipo): array
 {
     return [
@@ -21,7 +20,6 @@ function montarMensagemFcm(string $token, int $idNotificacao, string $titulo, st
     ];
 }
 
-/** Loads a service account from an environment variable or a file outside the repository. */
 function carregarCredenciaisFcm(): ?array
 {
     $json = trim((string) (getenv("FIREBASE_SERVICE_ACCOUNT_JSON") ?: ($_ENV["FIREBASE_SERVICE_ACCOUNT_JSON"] ?? "")));
@@ -59,10 +57,6 @@ function respostaFcmTokenExpirado(array $body): bool
     return false;
 }
 
-/**
- * Sends a best-effort push to every active Android session owned by the user.
- * Push delivery failures are logged and must never roll back the business operation.
- */
 function enviarNotificacaoFcm(
     PDO $conexao,
     int $idUsuario,
