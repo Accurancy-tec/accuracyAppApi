@@ -1,10 +1,11 @@
 <?php
 
-function inserirNotificacao(PDO $conexao, int $idUsuario, string $titulo, string $mensagem, string $tipo): void
+function inserirNotificacao(PDO $conexao, int $idUsuario, string $titulo, string $mensagem, string $tipo): int
 {
     $stmt = $conexao->prepare("
         INSERT INTO notificacao (id_usuario, titulo_notificacao, mensagem_notificacao, tipo_notificacao)
         VALUES (:usuario, :titulo, :mensagem, CAST(:tipo AS tipo_notificacao_enum))
+        RETURNING id_notificacao
     ");
     $stmt->execute([
         ":usuario" => $idUsuario,
@@ -12,6 +13,7 @@ function inserirNotificacao(PDO $conexao, int $idUsuario, string $titulo, string
         ":mensagem" => mb_substr($mensagem, 0, 255, "UTF-8"),
         ":tipo" => $tipo,
     ]);
+    return (int) $stmt->fetchColumn();
 }
 
 function listarNotificacoesUsuario(PDO $conexao, int $idUsuario, int $limite): array
@@ -54,7 +56,6 @@ function contarNotificacoesNaoLidas(PDO $conexao, int $idUsuario): int
     return (int) $stmt->fetchColumn();
 }
 
-/** Marca uma notificação (ou todas, quando $idNotificacao é null) como lida. Devolve quantas mudaram. */
 function marcarNotificacoesLidas(PDO $conexao, int $idUsuario, ?int $idNotificacao): int
 {
     $sql = "UPDATE notificacao SET lida_notificacao = TRUE
@@ -72,7 +73,6 @@ function marcarNotificacoesLidas(PDO $conexao, int $idUsuario, ?int $idNotificac
     return $stmt->rowCount();
 }
 
-/** Carteiras com meta alcançada que ainda não geraram aviso; marca a data para não repetir. */
 function registrarMetaAtingida(PDO $conexao, int $idCarteira): bool
 {
     $stmt = $conexao->prepare("

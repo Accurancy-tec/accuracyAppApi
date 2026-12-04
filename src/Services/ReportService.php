@@ -14,7 +14,6 @@ const REPORT_ASSET_CONCENTRATION = 40.0;    // % of a single asset in the real w
 const REPORT_IDLE_CASH = 50.0;              // % of the real net worth left as available balance
 const REPORT_DISCLAIMER = "Relatório educativo, feito com os dados da sua conta no simulador. Não é recomendação de investimento.";
 
-/** Completed purchases, sales and dividends plus deposits of the period, split into real and simulated wallets. */
 function reportActivity(PDO $connection, int $userId, string $startDate): array
 {
     $empty = ["compras" => 0, "vendas" => 0, "dividendos" => 0, "valor_comprado" => 0.0, "valor_vendido" => 0.0, "valor_dividendos" => 0.0];
@@ -69,7 +68,6 @@ function reportActivity(PDO $connection, int $userId, string $startDate): array
     ];
 }
 
-/** Every asset held, with the name and type of its wallet. */
 function reportAssets(array $wallets): array
 {
     $assets = [];
@@ -91,7 +89,6 @@ function reportAssets(array $wallets): array
     return $assets;
 }
 
-/** The three assets that rose the most and the three that fell the most since purchase. */
 function reportHighlights(array $assets): array
 {
     $withCost = array_values(array_filter($assets, static fn(array $asset): bool => $asset["valor_investido"] > 0));
@@ -103,7 +100,6 @@ function reportHighlights(array $assets): array
     return ["melhores" => $best, "piores" => $worst];
 }
 
-/** Short sentences that explain the numbers, without saying what to buy or sell. */
 function reportNotes(array $netWorth, array $assets, array $activity, int $days): array
 {
     $real = $netWorth["real"];
@@ -194,7 +190,6 @@ function reportNotes(array $netWorth, array $assets, array $activity, int $days)
     return $notes;
 }
 
-/** Full report of the last $days days. */
 function buildUserReport(PDO $connection, int $userId, int $days = REPORT_DEFAULT_DAYS): array
 {
     $days = max(1, min(REPORT_MAX_DAYS, $days));

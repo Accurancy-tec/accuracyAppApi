@@ -15,7 +15,6 @@ const CAMBIO_CACHE_TTL_CATALOGO = 86400; // the list of pairs changes rarely
 const CAMBIO_CACHE_TTL_HISTORICO = 1800; // PTAX is published once per business day
 const CAMBIO_CACHE_STALE_MAX = 21600;    // old copy accepted when brapi fails or rate-limits us
 
-/** Foreign currencies (value in BRL), in the order shown by the "rank" sort. */
 const CAMBIO_MOEDAS_NOMES = [
     'USD' => 'Dólar americano', 'EUR' => 'Euro', 'GBP' => 'Libra esterlina', 'ARS' => 'Peso argentino',
     'CAD' => 'Dólar canadense', 'AUD' => 'Dólar australiano', 'JPY' => 'Iene japonês', 'CHF' => 'Franco suíço',
@@ -32,7 +31,6 @@ function cambioCodigoValido(string $codigo): bool
     return preg_match('/^[A-Z]{3}$/', $codigo) === 1;
 }
 
-/** Removes Portuguese accents so "dolar" finds "Dólar" (no dependency on iconv/intl). */
 function cambioSemAcento(string $texto): string
 {
     return strtr($texto, [
@@ -70,11 +68,6 @@ function cambioCacheLer(string $arquivo, int $idadeMaxima): ?string
     return is_string($conteudo) && $conteudo !== '' ? $conteudo : null;
 }
 
-/**
- * brapi request with a short cache. A copy up to 6 hours old is used when brapi is rate-limiting
- * or failing (not for 401/403, which are token/plan problems the person must see).
- * Returns ['ok'=>bool, 'status'=>int, 'body'=>?string].
- */
 function cambioBrapi(string $endpoint, array $query = [], int $ttl = CAMBIO_CACHE_TTL): array
 {
     $arquivo = cambioArquivoCache($endpoint, $query);
@@ -99,7 +92,6 @@ function cambioBrapi(string $endpoint, array $query = [], int $ttl = CAMBIO_CACH
     return ['ok' => false, 'status' => $status, 'body' => $resposta['body'] ?? null];
 }
 
-/** Sends the error the person should see for a failed brapi answer. */
 function cambioResponderErro(array $resposta, string $mensagemPadrao): void
 {
     $status = (int) ($resposta['status'] ?? 502);
@@ -116,7 +108,6 @@ function cambioResponderErro(array $resposta, string $mensagemPadrao): void
 
 /* ------------------------------------------------------------------- catalog, quotes */
 
-/** Codes the app offers: known currencies that brapi can quote against BRL, in display order. */
 function cambioCatalogo(): array
 {
     $disponiveis = [];
@@ -141,7 +132,6 @@ function cambioCatalogo(): array
     return $codigos ?: CAMBIO_MOEDAS_PADRAO;
 }
 
-/** ISO-8601 UTC time of a brapi quote (timestamp in seconds/ms, or "Y-m-d H:i:s" in Brasília time). */
 function cambioHora(array $item): ?string
 {
     $ts = $item['updatedAtTimestamp'] ?? null;
@@ -161,7 +151,6 @@ function cambioHora(array $item): ?string
     return null;
 }
 
-/** Parses the /v2/currency payload into a map CODE => quote. Pairs without a positive price are skipped. */
 function cambioInterpretarCotacoes(string $body): array
 {
     $json = json_decode($body, true);
@@ -185,10 +174,6 @@ function cambioInterpretarCotacoes(string $body): array
     return $mapa;
 }
 
-/**
- * Quotes a list of codes. Returns ['mapa' => CODE => quote, 'erro' => ?failed response].
- * When brapi rejects the whole call because of one unknown pair, the codes are retried one by one.
- */
 function cambioCotacoes(array $codigos): array
 {
     $codigos = array_values(array_unique(array_filter($codigos, 'cambioCodigoValido')));
@@ -216,10 +201,6 @@ function cambioCotacoes(array $codigos): array
     return ['mapa' => [], 'erro' => $resposta];
 }
 
-/**
- * Daily candles from the PTAX closing rates (one value per business day), so each open is the
- * previous close and high/low are the larger/smaller of open and close. One candle per day.
- */
 function cambioPontosHistorico(array $observacoes): array
 {
     $porDia = [];
@@ -253,7 +234,6 @@ function cambioPontosHistorico(array $observacoes): array
     return $pontos;
 }
 
-/** Fetches the history of one pair; $query carries the dates. Returns candles or null on failure. */
 function cambioBuscarHistorico(string $codigo, array $query): ?array
 {
     $resposta = cambioBrapi('v2/currency/historical',

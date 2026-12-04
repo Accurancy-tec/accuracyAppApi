@@ -2,11 +2,6 @@
 
 require_once __DIR__ . "/../Services/RouletteService.php";
 
-/**
- * Charges the bet and credits the payout on the general balance (usuario.saldo) in one transaction,
- * with the user row locked, and records the spin. Returns the new balance, or null when the
- * balance does not cover the bet. Nothing goes to transacao_saldo: its deposits feed the report.
- */
 function applyRouletteSpin(PDO $connection, int $userId, array $spin): ?string
 {
     $amount = rouletteCentsToDecimal($spin["bet"]["amount_cents"]);
@@ -66,7 +61,6 @@ function applyRouletteSpin(PDO $connection, int $userId, array $spin): ?string
     }
 }
 
-/** General balance and roulette totals of the user; null when the user does not exist. */
 function findRouletteStats(PDO $connection, int $userId): ?array
 {
     $statement = $connection->prepare("

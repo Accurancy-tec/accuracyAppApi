@@ -3,7 +3,6 @@
 require_once __DIR__ . "/AuthController.php";
 require_once __DIR__ . "/../Services/SessionService.php";
 
-/** POST auth/sessoes: devices with an open login; "atual" marks this device, which comes first. */
 function listSessionsController(): void
 {
     global $conexao;
@@ -19,7 +18,6 @@ function listSessionsController(): void
     perfilResponder(200, ["success" => true, "sessoes" => $sessions]);
 }
 
-/** POST auth/sessaoEncerrar {id_sessao}: signs one device out. */
 function endSessionController(): void
 {
     global $conexao;
@@ -41,7 +39,6 @@ function endSessionController(): void
     ]);
 }
 
-/** POST auth/sessoesEncerrar {manter_atual}: signs out every other device (or all of them). */
 function endAllSessionsController(): void
 {
     global $conexao;
@@ -59,10 +56,6 @@ function endAllSessionsController(): void
     ]);
 }
 
-/**
- * POST auth/sair {refresh_token}: logout of this device on the server. It uses the refresh token,
- * so it works after the access token expired, and always answers the same.
- */
 function logoutController(): void
 {
     global $conexao;

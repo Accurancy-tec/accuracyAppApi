@@ -48,7 +48,6 @@ function contarPosicoesAbertas(PDO $conexao, int $idCarteira): int
     return (int) $stmt->fetchColumn();
 }
 
-/** Registra um depósito fictício no histórico (id_carteira só para depósitos de simulação). */
 function registrarDeposito(PDO $conexao, int $idUsuario, ?int $idCarteira, float $valor, string $descricao): void
 {
     $stmt = $conexao->prepare("
@@ -62,7 +61,6 @@ function registrarDeposito(PDO $conexao, int $idUsuario, ?int $idCarteira, float
     $stmt->execute();
 }
 
-/** Soma dinheiro fictício ao saldo e ao capital de uma carteira simulada. Devolve o novo saldo. */
 function depositarNaCarteiraSimulada(PDO $conexao, int $idUsuario, int $idCarteira, float $valor, string $descricao): string
 {
     $stmt = $conexao->prepare("
@@ -92,7 +90,6 @@ function depositarNaCarteiraSimulada(PDO $conexao, int $idUsuario, int $idCartei
     return (string) $saldo;
 }
 
-/** Read-only: current balance of the user (the same column the balance trigger maintains). */
 function buscarSaldoRepository(PDO $conexao, int $id_usuario): ?string
 {
     $stmt = $conexao->prepare('SELECT saldo FROM usuario WHERE id_usuario = :id_usuario');

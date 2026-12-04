@@ -4,10 +4,6 @@ require_once __DIR__ . "/AuthController.php";
 
 const PASSWORD_RECOVERY_TOKEN_TYPE = "recuperar_senha";
 
-/**
- * POST auth/recuperarSenha {email_usuario}: e-mails a 6-digit code. The answer is the same whether
- * the account exists or not, so it does not reveal which e-mails are registered.
- */
 function forgotPasswordController(): void
 {
     global $conexao;
@@ -44,10 +40,6 @@ function forgotPasswordController(): void
     perfilResponder(200, $answer);
 }
 
-/**
- * POST auth/redefinirSenha {email_usuario, codigo, nova_senha}: changes the password, confirms the
- * e-mail (the code arrived there) and signs out every device.
- */
 function resetPasswordController(): void
 {
     global $conexao;

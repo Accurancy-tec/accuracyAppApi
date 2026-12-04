@@ -12,7 +12,6 @@ function sendReportResponse(int $status, array $body): never
     exit;
 }
 
-/** GET relatorios/resumo?dias=30: report numbers, notes and the assistant's analysis. */
 function reportSummaryController(): void
 {
     global $conexao;

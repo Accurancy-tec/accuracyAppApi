@@ -29,7 +29,6 @@ function indicadoresLerCache(int $idadeMaxima): ?array
     return is_array($dados) ? $dados : null;
 }
 
-/** Primeiro valor numérico da série devolvida pela brapi (ela vem da mais recente para a mais antiga). */
 function indicadorMaisRecente(string $endpoint, string $campo): ?float
 {
     $resposta = brapiRequest($endpoint, ["country" => "brazil", "sortBy" => "date", "sortOrder" => "desc"]);
@@ -44,7 +43,6 @@ function indicadorMaisRecente(string $endpoint, string $campo): ?float
     return is_numeric($valor) ? (float) $valor : null;
 }
 
-/** ['selic' => 13.75, 'cdi' => 13.65, 'ipca' => 4.63] em % ao ano; vazio se não houver dados. */
 function indicadoresEconomicos(): array
 {
     $recente = indicadoresLerCache(INDICADORES_CACHE_TTL);

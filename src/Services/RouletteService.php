@@ -14,7 +14,6 @@ const ROULETTE_BET_TYPES = ["vermelho", "preto", "par", "impar", "baixo", "alto"
 const ROULETTE_SINGLE_NUMBER_BET = "numero";
 const ROULETTE_INSUFFICIENT_BALANCE_MESSAGE = "Saldo insuficiente para essa aposta.";
 
-/** The bet cannot be played; the message is shown to the user. */
 final class RouletteBetException extends InvalidArgumentException
 {
 }
@@ -57,7 +56,6 @@ function validateRouletteBet(array $body): array
     return ["type" => $type, "number" => $number, "amount_cents" => $amountCents];
 }
 
-/** Cents of an amount with up to 2 decimals (number or numeric text); null when it is not one. */
 function rouletteAmountCents($value): ?int
 {
     if (is_bool($value) || !is_numeric($value)) {
@@ -82,7 +80,6 @@ function rouletteColor(int $number): string
     return in_array($number, ROULETTE_RED_NUMBERS, true) ? "vermelho" : "preto";
 }
 
-/** Even-money bets lose on 0; the single-number bet wins only on its number (0 included). */
 function isRouletteWin(string $betType, ?int $betNumber, int $result): bool
 {
     if ($betType === ROULETTE_SINGLE_NUMBER_BET) {
@@ -103,10 +100,6 @@ function isRouletteWin(string $betType, ?int $betNumber, int $result): bool
     };
 }
 
-/**
- * Outcome of a bet for the number drawn. "payout_cents" is what goes back to the balance, stake
- * included: 2x for even-money bets (1:1), 36x for a single number (35:1), 0 when it loses.
- */
 function resolveRouletteSpin(array $bet, int $result): array
 {
     if ($result < ROULETTE_MIN_NUMBER || $result > ROULETTE_MAX_NUMBER) {
@@ -126,7 +119,6 @@ function resolveRouletteSpin(array $bet, int $result): array
     ];
 }
 
-/** Body of POST carteiras/roleta for a resolved spin and the balance after it. */
 function rouletteSpinResponse(array $spin, string $balance): array
 {
     $net = (float) ($spin["net_cents"] / 100);

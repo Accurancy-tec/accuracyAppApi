@@ -2,10 +2,6 @@
 
 require_once __DIR__ . '/DetalheAporteRepository.php';
 
-/**
- * Monta o WHERE do histórico a partir dos filtros já validados no controller.
- * Filtros aceitos: id_carteira, tipo, inicio, fim (YYYY-MM-DD) e busca (código ou nome do ativo).
- */
 function filtrosHistoricoSql(array $filtros, array &$parametros): string
 {
     $condicoes = ["c.id_usuario = :usuario"];
@@ -78,7 +74,6 @@ function listarHistoricoAportesUsuario(PDO $conexao, $idUsuario, array $filtros 
     return anexarDetalhesAportes($conexao, $stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
-/** Quantidade de aportes e soma por tipo, respeitando os mesmos filtros da listagem. */
 function resumirHistoricoAportes(PDO $conexao, $idUsuario, array $filtros = []): array
 {
     $parametros = [":usuario" => $idUsuario];

@@ -17,6 +17,10 @@ switch ($acao) {
         marcarNotificacoes();
         break;
 
+    case 'registrar-dispositivo':
+        registrarTokenFcm();
+        break;
+
     default:
         http_response_code(404);
         echo json_encode([

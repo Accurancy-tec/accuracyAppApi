@@ -12,7 +12,6 @@ function sendRouletteResponse(int $status, array $body): never
     exit;
 }
 
-/** POST carteiras/roleta {valor, aposta, numero?}: spins the wheel with the general balance. */
 function rouletteSpinController(): void
 {
     global $conexao;
@@ -41,7 +40,6 @@ function rouletteSpinController(): void
     sendRouletteResponse(200, rouletteSpinResponse($spin, $balance));
 }
 
-/** GET carteiras/roleta: general balance and the totals of the user's spins. */
 function rouletteStatsController(): void
 {
     global $conexao;

@@ -4,10 +4,6 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../src/Repositories/RouletteRepository.php';
 
-/**
- * Roulette spins on the general balance (usuario.saldo), with the number drawn fixed by the test.
- * Runs only with a local DB_HOST and the roulette_spin table.
- */
 final class RouletteSpinTest extends TestCase
 {
     private PDO $connection;

@@ -63,13 +63,6 @@ function numeroPositivo($valor): ?float
     return is_numeric($valor) && is_finite((float) $valor) && (float) $valor > 0 ? (float) $valor : null;
 }
 
-/**
- * Cotação atual usada para conferir o ativo e o preço enviados pelo cliente.
- *
- * Devolve ["existe" => bool|null, "preco" => float|null]. "existe" é false quando a
- * brapi responde que o código não existe; null quando não deu para confirmar
- * (provedor fora do ar, limite de consultas ou categoria sem cotação de mercado).
- */
 function cotacaoDeReferencia(string $categoria, string $simbolo): array
 {
     $endpoint = null;
@@ -105,7 +98,6 @@ function cotacaoDeReferencia(string $categoria, string $simbolo): array
     }
 }
 
-/** Valida uma compra, venda ou dividendo de renda variável. Lança AporteValidacaoException com a mensagem para o usuário. */
 function validarOperacaoRendaVariavel(string $tipo, string $recorrencia, string $categoria, string $simbolo, ?float $quantidade, ?float $valor): void
 {
     if (!in_array($tipo, TIPOS_APORTE, true)) {
@@ -162,7 +154,6 @@ function validarOperacaoRendaVariavel(string $tipo, string $recorrencia, string 
     }
 }
 
-/** Quantidade que a carteira possui do ativo (0 se nunca teve). */
 function quantidadeNaCarteira(PDO $conexao, int $idCarteira, string $simbolo): float
 {
     $stmt = $conexao->prepare("
@@ -176,7 +167,6 @@ function quantidadeNaCarteira(PDO $conexao, int $idCarteira, string $simbolo): f
     return (float) ($stmt->fetchColumn() ?: 0);
 }
 
-/** Saldo que a carteira pode usar agora: o da simulação ou o saldo geral (carteira real). */
 function saldoDisponivelParaCarteira(PDO $conexao, int $idUsuario, int $idCarteira): float
 {
     $carteira = buscarCarteiraDoUsuario($conexao, $idCarteira, $idUsuario);

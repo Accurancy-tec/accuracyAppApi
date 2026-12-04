@@ -5,7 +5,6 @@ require_once __DIR__ . "/../Repositories/HistoricoaportesRepository.php";
 
 const HISTORICO_LIMITE_MAXIMO = 200;
 
-/** Lê e valida os filtros do histórico (filtro inválido é ignorado, nunca vira SQL). */
 function filtrosHistoricoDaRequisicao(): array
 {
     $filtros = [];

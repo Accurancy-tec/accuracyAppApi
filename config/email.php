@@ -113,10 +113,6 @@ function enviarCodigoBrevo($email, $codigo)
 
     return true;
 }
-/**
- * Com EMAIL_SANDBOX=1 (só em testes locais) o Brevo confere chave, remetente e conteúdo,
- * mas não entrega a mensagem a ninguém.
- */
 function emailComSandbox(array $mensagem): array
 {
     $sandbox = $_ENV["EMAIL_SANDBOX"] ?? getenv("EMAIL_SANDBOX");
